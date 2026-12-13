@@ -2,6 +2,8 @@
 
 A full-stack web app for writing, checking and sharing resumes. Fill in one section at a time and watch an A4 page update as you type, score it against a job description, then download a PDF with clickable links, email it, or share a read-only link.
 
+**Live demo:** https://resume-builder-ujjwal.vercel.app (the free server sleeps when idle, so the first visit can take up to a minute)
+
 ![Editor with live preview](docs/screenshots/editor.png)
 
 **Stack:** React 19 · Vite · Tailwind CSS v4 · Spring Boot 3.5 (Java 21) · Spring Security · MongoDB · Razorpay · Cloudinary · SMTP (Brevo)
