@@ -86,7 +86,7 @@ export const ProfileForm = ({ data, update, onPhoto, photoUploading }) => (
       label={photoUploading ? "Uploading photo…" : "Photo (optional)"}
     />
     <div className={two}>
-      <Input value={data?.fullName} onChange={(v) => update("fullName", v)} label="Full name" placeholder="Ananya Sharma" maxLength={120} />
+      <Input value={data?.fullName} onChange={(v) => update("fullName", v)} label="Full name" placeholder="Ujjwal Prakash" maxLength={120} />
       <Input value={data?.designation} onChange={(v) => update("designation", v)} label="Role you want" placeholder="Backend Developer" maxLength={120} />
     </div>
     <Input

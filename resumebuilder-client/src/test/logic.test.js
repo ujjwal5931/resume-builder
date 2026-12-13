@@ -102,7 +102,7 @@ describe("helpers", () => {
     expect(validateEmail("a@b")).toBe(false);
   });
   it("makes initials", () => {
-    expect(getInitials("Ananya Sharma")).toBe("AS");
+    expect(getInitials("Ujjwal Prakash")).toBe("UP");
   });
   it("prefers the first field error from the server", () => {
     const err = { response: { data: { message: "Validation failed", errors: { password: "Too weak" } } } };

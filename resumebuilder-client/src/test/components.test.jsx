@@ -114,10 +114,10 @@ describe("ProtectedRoute", () => {
 describe("Resume templates", () => {
   it.each(TEMPLATES.map((t) => [t.name, t.id]))("%s renders the content and labelled links", (_, id) => {
     render(<RenderResume templateId={id} resumeData={SAMPLE_RESUME} />);
-    expect(screen.getByText("Ananya Sharma")).toBeInTheDocument();
+    expect(screen.getByText("Ujjwal Prakash")).toBeInTheDocument();
     expect(screen.getByText(/Finly Labs/)).toBeInTheDocument();
     const github = screen.getAllByRole("link", { name: "GitHub" });
-    expect(github[0]).toHaveAttribute("href", "https://github.com/ananya");
+    expect(github[0]).toHaveAttribute("href", "https://github.com/ujjwal5931");
     github.forEach((a) => expect(a).toHaveAttribute("rel", "noopener noreferrer"));
   });
 

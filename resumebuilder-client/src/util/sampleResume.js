@@ -3,17 +3,17 @@ export const SAMPLE_RESUME = {
   title: "Sample",
   template: { theme: "01", fontFamily: "serif", density: "normal" },
   profileInfo: {
-    fullName: "Ananya Sharma",
+    fullName: "Ujjwal Prakash",
     designation: "Backend Developer, Java & Spring Boot",
     summary:
       "Final-year B.Tech student who builds and ships Spring Boot services. Built a payments module used by 3,000 students during an internship, and enjoys turning slow APIs into fast ones. Looking for a backend developer role.",
   },
   contactInfo: {
-    email: "ananya.sharma@example.com",
+    email: "ujjwal.prakash@example.com",
     phone: "+91 98765 43210",
     location: "Pune, India",
-    linkedIn: "linkedin.com/in/ananya",
-    github: "github.com/ananya",
+    linkedIn: "linkedin.com/in/ujjwalprakash",
+    github: "github.com/ujjwal5931",
   },
   workExperience: [
     {
@@ -29,13 +29,13 @@ export const SAMPLE_RESUME = {
     {
       title: "Resume Builder",
       description: "- Full-stack app with React, Spring Boot, MongoDB and Razorpay\n- JWT auth with refresh tokens and email verification",
-      github: "github.com/ananya/resume-builder",
-      liveDemo: "resume.ananya.dev",
+      github: "github.com/ujjwal5931/resume-builder",
+      liveDemo: "resume-builder-ujjwal.vercel.app",
     },
     {
       title: "Campus Bus Tracker",
       description: "- Live bus locations for 2,000 students using WebSockets",
-      github: "github.com/ananya/bus-tracker",
+      github: "github.com/ujjwal5931/bus-tracker",
     },
   ],
   education: [{ degree: "B.Tech, Computer Science", institution: "College of Engineering, Pune", startDate: "2022-08", endDate: "2026-05" }],

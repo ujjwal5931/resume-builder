@@ -66,7 +66,7 @@ const Register = () => {
     >
       <form onSubmit={handleRegister} noValidate>
         <ProfilePhotoSelector image={profilePic} setImage={setProfilePic} label="Photo (optional)" />
-        <Input value={name} onChange={setName} label="Full name" autoComplete="name" placeholder="Ananya Sharma" maxLength={50} />
+        <Input value={name} onChange={setName} label="Full name" autoComplete="name" placeholder="Ujjwal Prakash" maxLength={50} />
         <Input value={email} onChange={setEmail} label="Email" type="email" autoComplete="email" placeholder="you@example.com" />
         <PasswordField value={password} onChange={setPassword} />
 
