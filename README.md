@@ -4,7 +4,7 @@ A full-stack web app for writing, checking and sharing resumes. Fill in one sect
 
 **Live demo:** https://resume-builder-ujjwal.vercel.app (the free server sleeps when idle, so the first visit can take up to a minute)
 
-![Editor with live preview](docs/screenshots/editor.png)
+![Editor with live preview](docs/screenshots/editor-v2.png)
 
 **Stack:** React 19 · Vite · Tailwind CSS v4 · Spring Boot 3.5 (Java 21) · Spring Security · MongoDB · Razorpay · Cloudinary · SMTP (Brevo)
 
@@ -32,11 +32,11 @@ resume-builder/
 
 | Home | Your resumes |
 |---|---|
-| ![Home page](docs/screenshots/landing.png) | ![Dashboard](docs/screenshots/dashboard.png) |
+| ![Home page](docs/screenshots/landing-v2.png) | ![Dashboard](docs/screenshots/dashboard-v2.png) |
 | **Design: layouts, colours, fonts, section order** | **ATS check with tips** |
-| ![Design panel](docs/screenshots/design.png) | ![ATS check](docs/screenshots/ats-check.png) |
+| ![Design panel](docs/screenshots/design-v2.png) | ![ATS check](docs/screenshots/ats-check-v2.png) |
 
-<img src="docs/screenshots/public-link-mobile.png" alt="Public share link on a phone" width="260">
+<img src="docs/screenshots/public-link-mobile-v2.png" alt="Public share link on a phone" width="260">
 
 ## Architecture
 
