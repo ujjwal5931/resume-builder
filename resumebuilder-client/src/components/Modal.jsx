@@ -4,17 +4,28 @@ import { X } from "lucide-react";
 const Modal = ({ isOpen, onClose, title, children, actions, wide = false }) => {
   const dialogRef = useRef(null);
 
+  // Keep the latest onClose without re-running the effect below.
+  // (Parents pass a new arrow function on every render; if the effect depended on it,
+  // it would run again on every key press and pull focus out of the text field.)
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  // Runs once each time the dialog opens
   useEffect(() => {
     if (!isOpen) return undefined;
-    const onKey = (e) => e.key === "Escape" && onClose();
+    const onKey = (e) => e.key === "Escape" && onCloseRef.current();
     document.addEventListener("keydown", onKey);
     const previous = document.activeElement;
-    dialogRef.current?.focus();
+    // Put the cursor in the first field if there is one, otherwise on the dialog itself
+    const firstField = dialogRef.current?.querySelector("input:not([type=hidden]), textarea, select");
+    (firstField || dialogRef.current)?.focus();
     return () => {
       document.removeEventListener("keydown", onKey);
       previous?.focus?.();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

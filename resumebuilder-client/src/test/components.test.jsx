@@ -139,3 +139,32 @@ describe("token storage", () => {
     await waitFor(() => expect(localStorage.length).toBe(0));
   });
 });
+
+describe("Modal", () => {
+  it("keeps the cursor in the text field while typing", async () => {
+    const { default: Modal } = await import("../components/Modal.jsx");
+    const Wrapper = () => {
+      const [name, setName] = useState("");
+      return (
+        <Modal isOpen onClose={() => {}} title="New resume">
+          <label htmlFor="n">Name</label>
+          <input id="n" value={name} onChange={(e) => setName(e.target.value)} />
+        </Modal>
+      );
+    };
+    render(<Wrapper />);
+    const field = screen.getByLabelText("Name");
+    expect(field).toHaveFocus();
+    await userEvent.keyboard("Backend developer");
+    expect(field).toHaveValue("Backend developer");
+    expect(field).toHaveFocus();
+  });
+
+  it("closes with Escape", async () => {
+    const { default: Modal } = await import("../components/Modal.jsx");
+    const onClose = vi.fn();
+    render(<Modal isOpen onClose={onClose} title="Test"><p>hi</p></Modal>);
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
