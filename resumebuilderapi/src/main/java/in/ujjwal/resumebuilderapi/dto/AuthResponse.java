@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Data
 @Builder
@@ -23,5 +23,5 @@ public class AuthResponse {
     private Boolean emailVerified;
     private String token;
     private Long expiresIn; // access token lifetime in milliseconds
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 }

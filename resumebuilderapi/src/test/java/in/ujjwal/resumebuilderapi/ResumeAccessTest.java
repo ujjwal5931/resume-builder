@@ -188,4 +188,22 @@ class ResumeAccessTest extends IntegrationTestBase {
         assertThat(order.size()).isEqualTo(8);
         assertThat(order.toString()).doesNotContain("hack");
     }
+
+    @Test
+    void timesAreSentInUtcSoEveryTimeZoneShowsTheRightAge() throws Exception {
+        java.util.TimeZone original = java.util.TimeZone.getDefault();
+        try {
+            // Pretend the server runs in a different zone, like a cloud host on UTC
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/New_York"));
+            Login alice = newUser("tz@test.com");
+            String id = createResume(alice, "CV");
+            ObjectNode data = loadResume(alice, id);
+            String updatedAt = data.get("updatedAt").asText();
+            assertThat(updatedAt).endsWith("Z");
+            long ageSeconds = java.time.Duration.between(java.time.Instant.parse(updatedAt), java.time.Instant.now()).getSeconds();
+            assertThat(ageSeconds).isBetween(-5L, 60L);
+        } finally {
+            java.util.TimeZone.setDefault(original);
+        }
+    }
 }

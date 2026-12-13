@@ -30,7 +30,7 @@ What protects this app, how it is tested, and what is still up to you before goi
 
 | Suite | Command | Count |
 |---|---|---|
-| Backend (JUnit + Spring Security Test, embedded MongoDB) | `cd resumebuilderapi && ./mvnw test` | 63 |
+| Backend (JUnit + Spring Security Test, embedded MongoDB) | `cd resumebuilderapi && ./mvnw test` | 64 |
 | Frontend (Vitest + Testing Library) | `cd resumebuilder-client && npm test` | 38 |
 | End-to-end (Playwright, real browser against the running app) | start the app, then `cd e2e && npm install && npx playwright install chromium && npm test` | 11 |
 

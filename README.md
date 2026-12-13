@@ -92,7 +92,7 @@ In development the frontend calls `/api/...` on its own address and Vite forward
 ## Tests
 
 ```bash
-cd resumebuilderapi && ./mvnw test        # 63 backend tests (embedded MongoDB)
+cd resumebuilderapi && ./mvnw test        # 64 backend tests (embedded MongoDB)
 cd resumebuilder-client && npm test        # 38 frontend tests (Vitest + Testing Library)
 cd e2e && npm install && npx playwright install chromium && npm test   # 11 browser tests, app must be running
 ```
