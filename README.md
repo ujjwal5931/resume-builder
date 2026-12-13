@@ -1,0 +1,138 @@
+# Resume Builder
+
+A full-stack web app for writing, checking and sharing resumes. Fill in one section at a time and watch an A4 page update as you type, score it against a job description, then download a PDF with clickable links, email it, or share a read-only link.
+
+![Editor with live preview](docs/screenshots/editor.png)
+
+**Stack:** React 19 · Vite · Tailwind CSS v4 · Spring Boot 3.5 (Java 21) · Spring Security · MongoDB · Razorpay · Cloudinary · SMTP (Brevo)
+
+```
+resume-builder/
+├── resumebuilderapi/       Spring Boot REST API
+├── resumebuilder-client/   React frontend
+├── e2e/                    Playwright end-to-end tests
+├── docs/screenshots/
+├── SECURITY.md             How the app is protected, and scan results
+├── start.command           macOS launcher (MongoDB + API + frontend)
+└── stop.command
+```
+
+## Features
+
+- **Accounts:** sign-up with email verification, login, forgot / reset password, change password, log out on all devices, delete account.
+- **Editor:** 8 short sections with autosave, a live preview that stays in view, a collapsible editor (Cmd/Ctrl + \\), fit-width and whole-page zoom, and a separate Edit / Preview view on phones.
+- **Design:** 5 layouts (Classic and Sidebar free; Modern, Minimal and Executive with Premium), 6 colour palettes, 3 fonts, 3 spacing options, and drag-free section reordering.
+- **ATS check:** a score out of 100 with plain-language tips, plus keyword match against a pasted job description.
+- **Sharing:** public read-only link with a view count that can be turned off at any time; PDF download with working links; email the PDF from the app.
+- **Payments:** one-time Premium upgrade through Razorpay Standard Checkout with server-side signature verification.
+
+## Screenshots
+
+| Home | Your resumes |
+|---|---|
+| ![Home page](docs/screenshots/landing.png) | ![Dashboard](docs/screenshots/dashboard.png) |
+| **Design: layouts, colours, fonts, section order** | **ATS check with tips** |
+| ![Design panel](docs/screenshots/design.png) | ![ATS check](docs/screenshots/ats-check.png) |
+
+<img src="docs/screenshots/public-link-mobile.png" alt="Public share link on a phone" width="260">
+
+## Architecture
+
+```
+Browser (React)
+  │  access token in memory, refresh token in an HttpOnly cookie
+  ▼
+Spring Boot API ── Spring Security filter chain ── JWT filter
+  │       │                │                 │
+MongoDB  Cloudinary       Razorpay          SMTP
+(users, resumes,  (photos)  (orders, HMAC    (verification,
+ payments, tokens)            signature)      reset, resume PDF)
+```
+
+| Layer | Main files |
+|---|---|
+| Security | `config/SecurityConfig.java`, `security/JwtUtil.java`, `security/JwtAuthenticationFilter.java`, `security/RateLimiter.java` |
+| Auth | `service/AuthService.java`, `service/RefreshTokenService.java`, `controller/AuthController.java` |
+| Resumes | `service/ResumeService.java`, `util/ResumeSanitizer.java`, `controller/ResumeController.java`, `controller/PublicController.java` |
+| Payments | `service/PaymentService.java`, `controller/PaymentController.java` |
+| Frontend state | `context/AppContext.jsx`, `util/axiosConfig.js` (silent refresh, one retry), `util/tokenStore.js` |
+| Editor | `pages/EditResume.jsx`, `pages/editor/*`, `components/ResumeTemplates/*` |
+| ATS scoring | `util/ats.js` |
+
+## Run it locally
+
+You need **JDK 21+**, **Node.js 20+** and **MongoDB** (local, or a free Atlas cluster).
+
+**1. Keys.** Create free accounts and copy the keys:
+
+| Service | Used for | Keys |
+|---|---|---|
+| MongoDB Atlas (optional) | Database | `mongodb+srv://…` connection string |
+| Cloudinary | Profile photos | cloud name, API key, API secret |
+| Brevo (or Gmail) | Emails | SMTP login, SMTP key, a verified sender address |
+| Razorpay | Premium upgrade | Test Mode key id (`rzp_test_…`) and secret |
+
+**2. Backend settings.** Copy `resumebuilderapi/backend.env.example` to `resumebuilderapi/backend.env` and fill it in. `JWT_SECRET` must be at least 32 characters.
+
+**3. Frontend settings.** Copy `resumebuilder-client/.env.example` to `resumebuilder-client/.env` and set `VITE_RAZORPAY_KEY_ID` (the public key id only; the secret never goes to the browser).
+
+**4. Start.** On macOS, double-click `start.command`. It starts MongoDB, the API on `http://localhost:8080` and the frontend on `http://localhost:5173`. `stop.command` stops them. Or by hand:
+
+```bash
+cd resumebuilderapi && set -a && . ./backend.env && set +a && ./mvnw spring-boot:run
+cd resumebuilder-client && npm install && npm run dev
+```
+
+In development the frontend calls `/api/...` on its own address and Vite forwards it to the API, so there are no CORS problems.
+
+**Razorpay test payment:** card `4100 2800 0000 1007`, any future expiry, any CVV, any 4–10 digit OTP.
+
+## Tests
+
+```bash
+cd resumebuilderapi && ./mvnw test        # 60 backend tests (embedded MongoDB)
+cd resumebuilder-client && npm test        # 38 frontend tests (Vitest + Testing Library)
+cd e2e && npm install && npx playwright install chromium && npm test   # 11 browser tests, app must be running
+```
+
+See [SECURITY.md](SECURITY.md) for what the tests cover and the dependency scan results.
+
+## API
+
+| Method | Path | Auth |
+|---|---|---|
+| POST | `/api/auth/register`, `/login`, `/refresh`, `/logout` | public (refresh and logout use the cookie) |
+| GET | `/api/auth/verify-email?token=` | public |
+| POST | `/api/auth/resend-verification`, `/forgot-password`, `/reset-password` | public |
+| POST | `/api/auth/upload-image` | public |
+| GET / PUT | `/api/auth/profile` | JWT |
+| PUT | `/api/auth/password` | JWT |
+| POST | `/api/auth/logout-all` | JWT |
+| DELETE | `/api/auth/account` | JWT |
+| POST / GET | `/api/resumes` | JWT |
+| GET / PUT / DELETE | `/api/resumes/{id}` | JWT |
+| POST | `/api/resumes/{id}/duplicate` | JWT |
+| PUT | `/api/resumes/{id}/share` | JWT |
+| PUT | `/api/resumes/{id}/upload-images` | JWT |
+| GET | `/api/public/resumes/{shareId}` | public |
+| GET | `/api/templates` | JWT |
+| POST | `/api/payment/create-order`, `/verify` | JWT |
+| GET | `/api/payment/history` | JWT |
+| POST | `/api/email/send-resume` | JWT |
+
+Errors always come back as `{ "message": "..." }` with a matching status code (400, 401, 404, 413, 423, 429, 500).
+
+## Common problems
+
+| Problem | Fix |
+|---|---|
+| No verification email | Check the API log. With Brevo, `MAIL_FROM` must be a verified sender and your IP may need to be authorised. With Gmail, use an App Password. |
+| Photo upload fails | The Cloudinary values in `backend.env` are missing or wrong. |
+| Razorpay "Authentication failed" | The key id and secret don't belong together, or were regenerated. Update both. |
+| API won't start | `JWT_SECRET` is missing or shorter than 32 characters. |
+| "Account locked" | 5 wrong passwords lock it for 15 minutes. Wait, or use **Forgot password?** |
+| Atlas connection timeout | Allow your IP in Atlas → Network Access. |
+
+## License
+
+[MIT](LICENSE) © 2026 Ujjwal Prakash

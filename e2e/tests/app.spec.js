@@ -1,0 +1,237 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { apiUser, PASSWORD, RAZORPAY_SECRET, signHmac, uiLogin, uniqueEmail, verificationToken, withDb } from "./helpers.js";
+
+test.describe.configure({ mode: "serial" });
+
+const email = uniqueEmail("main");
+let resumeUrl = "";
+
+test("sign up enforces strong passwords and asks to verify email", async ({ page }) => {
+  await page.goto("/register");
+  await page.getByLabel("Full name").fill("Ujjwal Test");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill("password123");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("alert")).toContainText("doesn't meet all the rules");
+
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
+
+  // can't log in before verifying
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("alert")).toContainText("verify your email");
+});
+
+test("verification link works once, then login reaches the dashboard", async ({ page }) => {
+  const token = await verificationToken(email);
+  await page.goto(`/verify-email?token=${token}`);
+  await expect(page.getByRole("heading", { name: "Email verified" })).toBeVisible();
+  await page.goto(`/verify-email?token=${token}`);
+  await expect(page.getByRole("heading", { name: "Link didn't work" })).toBeVisible();
+
+  await uiLogin(page, email);
+  await expect(page.getByRole("heading", { name: "Ujjwal's resumes" })).toBeVisible();
+});
+
+test("build a resume: autosave, link safety, labelled links, ATS check and design", async ({ page }) => {
+  await uiLogin(page, email);
+  await page.getByRole("button", { name: "New resume" }).first().click();
+  await page.getByLabel("Name").fill("E2E Backend");
+  await page.getByRole("button", { name: "Create resume" }).click();
+  await page.waitForURL("**/resume/**");
+  resumeUrl = page.url();
+
+  await page.getByLabel("Role you want").fill("Java Developer");
+  await page.getByLabel("Summary").fill("Backend developer who builds Spring Boot APIs. Cut response times by 40% for 2,000 users during an internship. Looking for a junior backend role in a product team.");
+  await expect(page.getByText(/^Saved/)).toBeVisible({ timeout: 15000 });
+
+  // a dangerous link is refused by the server and the user is told why
+  await page.getByRole("button", { name: "2. Contact" }).click();
+  await page.getByLabel("GitHub").fill("javascript:alert(1)");
+  await expect(page.getByText("Links must start with http:// or https://")).toBeVisible({ timeout: 15000 });
+  await page.getByLabel("GitHub").fill("github.com/e2e-user");
+  await page.getByLabel("LinkedIn").fill("linkedin.com/in/e2e-user");
+  await page.getByLabel("Phone").fill("+91 98765 43210");
+  await expect(page.getByText(/^Saved/)).toBeVisible({ timeout: 15000 });
+
+  // the preview shows short labels, not full URLs
+  const preview = page.locator(".sheet").first();
+  await expect(preview.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/e2e-user");
+  await expect(preview.getByText("github.com/e2e-user")).toHaveCount(0);
+
+  // ATS check reacts to a job description
+  await page.getByRole("tab", { name: /Check/ }).click();
+  await expect(page.getByText(/out of 100/).or(page.getByLabel(/Score \d+ out of 100/))).toBeVisible();
+  await page.getByLabel("Job description").fill("Java developer with Spring Boot, Kafka and Docker");
+  await expect(page.getByText("Keyword match:")).toBeVisible();
+  await expect(page.locator("li", { hasText: /^kafka$/ })).toBeVisible();
+
+  // design: free layout works, premium ones are locked
+  await page.getByRole("tab", { name: "Design" }).click();
+  await page.getByRole("button", { name: "Sidebar layout" }).click();
+  await expect(page.getByRole("button", { name: "Executive layout, needs Premium" })).toBeVisible();
+  await page.getByRole("button", { name: "Sans font" }).click();
+  await page.getByRole("button", { name: "Move Projects up" }).click();
+  await expect(page.getByText(/^Saved/)).toBeVisible({ timeout: 15000 });
+});
+
+test("download a PDF with clickable links", async ({ page }) => {
+  await uiLogin(page, email);
+  await page.goto(resumeUrl);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "PDF", exact: true }).click(),
+  ]);
+  const path = await download.path();
+  const pdf = readFileSync(path);
+  expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
+  expect(pdf.toString("latin1")).toContain("https://github.com/e2e-user");
+});
+
+test("public link: works for strangers, hides private data, can be turned off", async ({ page, browser }) => {
+  await uiLogin(page, email);
+  await page.goto(resumeUrl);
+  await page.getByRole("button", { name: /Share/ }).click();
+  await page.getByRole("switch", { name: "Public link" }).click();
+  const link = await page.getByLabel("Link", { exact: true }).inputValue();
+  expect(link).toMatch(/\/r\/[A-Za-z0-9_-]{12}$/);
+
+  const stranger = await browser.newContext();
+  const pub = await stranger.newPage();
+  const apiCall = pub.waitForResponse((r) => r.url().includes("/api/public/resumes/"));
+  await pub.goto(link);
+  const body = await (await apiCall).json();
+  expect(body.userId).toBeUndefined();
+  expect(body.id).toBeUndefined();
+  await expect(pub.getByText("Java Developer").first()).toBeVisible();
+
+  await page.getByRole("switch", { name: "Public link" }).click();
+  await expect(page.getByText("Public link is off")).toBeVisible();
+  await pub.reload();
+  await expect(pub.getByRole("heading", { name: "This resume isn't available" })).toBeVisible();
+  await stranger.close();
+});
+
+test("another user can't open someone else's resume", async ({ page, request }) => {
+  const other = await apiUser(request, "intruder");
+  const id = resumeUrl.split("/resume/")[1];
+  const res = await request.get(`/api/resumes/${id}`, { headers: { Authorization: `Bearer ${other.token}` } });
+  expect(res.status()).toBe(404);
+  const del = await request.delete(`/api/resumes/${id}`, { headers: { Authorization: `Bearer ${other.token}` } });
+  expect(del.status()).toBe(404);
+
+  await uiLogin(page, other.email);
+  await page.goto(resumeUrl);
+  await page.waitForURL("**/dashboard");
+});
+
+test("session survives a reload, logout really ends it", async ({ page }) => {
+  await uiLogin(page, email);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Ujjwal's resumes" })).toBeVisible();
+
+  const cookies = await page.context().cookies();
+  const refresh = cookies.find((c) => c.name === "rb_refresh");
+  expect(refresh.httpOnly).toBe(true);
+  expect(refresh.sameSite).toBe("Strict");
+  const inStorage = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
+  expect(inStorage).not.toMatch(/eyJ/); // no JWT in web storage
+
+  await page.getByRole("button", { name: "Ujjwal Test" }).click();
+  await page.getByRole("menuitem", { name: "Log out" }).click();
+  await page.goto("/dashboard");
+  await page.waitForURL("**/login");
+
+  // the old refresh token no longer works
+  const res = await page.request.post("/api/auth/refresh", { headers: { Cookie: `rb_refresh=${refresh.value}` } });
+  expect(res.status()).toBe(401);
+});
+
+test("payment: forged signature is refused, valid one unlocks Premium", async ({ page, request }) => {
+  test.skip(!RAZORPAY_SECRET, "RAZORPAY_KEY_SECRET not configured");
+  const user = await apiUser(request, "payer");
+  const orderId = `order_e2e_${Date.now()}`;
+  await withDb((db) =>
+    db.collection("payments").insertOne({ userId: user.id, razorpayOrderId: orderId, amount: 99900, currency: "INR", planType: "premium", status: "created" })
+  );
+  const auth = { Authorization: `Bearer ${user.token}` };
+
+  const forged = await request.post("/api/payment/verify", {
+    headers: auth,
+    data: { razorpay_order_id: orderId, razorpay_payment_id: "pay_fake", razorpay_signature: "0".repeat(64) },
+  });
+  expect(forged.status()).toBe(400);
+
+  const ok = await request.post("/api/payment/verify", {
+    headers: auth,
+    data: { razorpay_order_id: orderId, razorpay_payment_id: "pay_e2e", razorpay_signature: signHmac(orderId, "pay_e2e") },
+  });
+  expect(ok.status()).toBe(200);
+
+  await uiLogin(page, user.email);
+  await expect(page.getByRole("link", { name: "Premium" })).toBeVisible();
+});
+
+test("five wrong passwords lock the account", async ({ page, request }) => {
+  const user = await apiUser(request, "locked");
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(user.email);
+  for (let i = 0; i < 5; i++) {
+    await page.getByLabel("Password", { exact: true }).fill("Wrong!Pass" + i);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.getByRole("alert")).toBeVisible();
+  }
+  await expect(page.getByRole("alert")).toContainText("locked");
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("alert")).toContainText("Try again in");
+});
+
+test("forgot password never reveals whether an email has an account", async ({ page }) => {
+  for (const address of [email, uniqueEmail("nobody")]) {
+    await page.goto("/forgot-password");
+    await page.getByLabel("Email").fill(address);
+    await page.getByRole("button", { name: "Send reset link" }).click();
+    await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
+    await expect(page.locator("main")).toContainText("has an account, we've sent it a link");
+  }
+});
+
+test.afterAll(async () => {
+  // remove everything the tests created
+  await withDb(async (db) => {
+    const users = await db.collection("users").find({ email: /^e2e-/ }).toArray();
+    const ids = users.map((u) => u._id.toString());
+    await db.collection("resumes").deleteMany({ userId: { $in: ids } });
+    await db.collection("refresh_tokens").deleteMany({ userId: { $in: ids } });
+    await db.collection("payments").deleteMany({ userId: { $in: ids } });
+    await db.collection("users").deleteMany({ email: /^e2e-/ });
+  });
+});
+
+test("editor: preview stays in view and the editor can be hidden", async ({ page, request }) => {
+  const user = await apiUser(request, "layout");
+  await uiLogin(page, user.email);
+  await page.getByRole("button", { name: "New resume" }).first().click();
+  await page.getByLabel("Name").fill("Layout check");
+  await page.getByRole("button", { name: "Create resume" }).click();
+  await page.waitForURL("**/resume/**");
+  await page.getByRole("button", { name: "8. Languages and interests" }).click();
+  const sheet = page.locator(".sheet").first();
+  const before = await sheet.boundingBox();
+  await page.mouse.move(200, 600);
+  await page.mouse.wheel(0, 3000);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect((await sheet.boundingBox()).y).toBe(before.y);
+
+  await page.getByRole("button", { name: "Hide editor" }).click();
+  await expect(page.getByRole("button", { name: "Next: Contact" })).toBeHidden();
+  expect((await sheet.boundingBox()).width).toBeGreaterThan(before.width);
+  await page.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByRole("button", { name: "Hide editor" })).toBeVisible();
+});

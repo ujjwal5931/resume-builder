@@ -1,0 +1,227 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Resume Builder design tokens
+   "Paper on a desk": a cool graphite desk, white paper sheets,
+   navy ink, and one recruiter's-highlighter yellow for what matters.
+------------------------------------------------------------------- */
+@theme {
+  --font-display: "Bricolage Grotesque", "Source Sans 3", system-ui, sans-serif;
+  --font-sans: "Source Sans 3", system-ui, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-desk: #e7eaee;
+  --color-desk-deep: #d9dee4;
+  --color-paper: #ffffff;
+  --color-ink: #14213d;
+  --color-ink-soft: #2b3a58;
+  --color-pencil: #5b6472;
+  --color-rule: #d3d8df;
+  --color-highlight: #ffe45c;
+  --color-highlight-soft: #fff3b0;
+  --color-danger: #b3261e;
+  --color-ok: #2f6f4e;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--color-desk);
+  color: var(--color-ink);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+::selection {
+  background: var(--color-highlight);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  /* A highlighter stroke behind text: the one signature mark of the brand */
+  .mark {
+    background-image: linear-gradient(transparent 52%, var(--color-highlight) 52%, var(--color-highlight) 92%, transparent 92%);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    padding: 0 0.12em;
+    margin: 0 -0.12em;
+    box-decoration-break: clone;
+  }
+
+  .mark-swipe {
+    background-size: 0% 100%;
+    animation: swipe 0.7s 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  }
+
+  /* A sheet of paper lying on the desk */
+  .sheet {
+    background: var(--color-paper);
+    border-radius: 2px;
+    box-shadow:
+      0 1px 1px rgba(20, 33, 61, 0.06),
+      0 2px 4px rgba(20, 33, 61, 0.06),
+      0 12px 28px -8px rgba(20, 33, 61, 0.18);
+  }
+
+  /* Flat white working surface (forms, settings) */
+  .panel {
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: 10px;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-ink);
+    margin-bottom: 6px;
+  }
+
+  .field-hint {
+    font-size: 13px;
+    color: var(--color-pencil);
+    margin-top: 6px;
+  }
+
+  .field {
+    width: 100%;
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 15px;
+    color: var(--color-ink);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .field::placeholder {
+    color: #9aa2ae;
+  }
+  .field:hover {
+    border-color: #b9c0ca;
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 3px rgba(20, 33, 61, 0.12);
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--color-ink);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-ink-soft);
+  }
+  .btn-secondary {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    border: 1px solid var(--color-rule);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--color-ink);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--color-ink);
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: rgba(20, 33, 61, 0.06);
+  }
+  .btn-danger {
+    background: var(--color-danger);
+    color: #fff;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: #941f19;
+  }
+  .btn-highlight {
+    background: var(--color-highlight);
+    color: var(--color-ink);
+  }
+  .btn-highlight:hover:not(:disabled) {
+    background: #ffdb2e;
+  }
+  .btn-sm {
+    padding: 7px 12px;
+    font-size: 14px;
+  }
+
+  .link {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: rgba(20, 33, 61, 0.35);
+    text-underline-offset: 3px;
+  }
+  .link:hover {
+    text-decoration-color: var(--color-ink);
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--color-desk);
+    color: var(--color-ink);
+  }
+}
+
+@keyframes swipe {
+  to {
+    background-size: 100% 100%;
+  }
+}

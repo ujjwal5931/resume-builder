@@ -1,0 +1,108 @@
+package in.ujjwal.resumebuilderapi;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import in.ujjwal.resumebuilderapi.document.User;
+import in.ujjwal.resumebuilderapi.repository.PaymentRepository;
+import in.ujjwal.resumebuilderapi.repository.RefreshTokenRepository;
+import in.ujjwal.resumebuilderapi.repository.ResumeRepository;
+import in.ujjwal.resumebuilderapi.repository.UserRepository;
+import in.ujjwal.resumebuilderapi.security.RateLimiter;
+import in.ujjwal.resumebuilderapi.service.EmailService;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.util.Map;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Starts the whole app (real security filters, real controllers, real embedded MongoDB).
+ * Only the email sender is mocked, so no real emails go out.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+public abstract class IntegrationTestBase {
+
+    public static final String STRONG_PASSWORD = "Str0ng!Pass";
+
+    @Autowired protected MockMvc mvc;
+    @Autowired protected ObjectMapper json;
+    @Autowired protected UserRepository userRepository;
+    @Autowired protected ResumeRepository resumeRepository;
+    @Autowired protected PaymentRepository paymentRepository;
+    @Autowired protected RefreshTokenRepository refreshTokenRepository;
+    @Autowired protected RateLimiter rateLimiter;
+
+    @MockitoBean protected EmailService emailService;
+
+    @BeforeEach
+    void cleanDatabase() {
+        userRepository.deleteAll();
+        resumeRepository.deleteAll();
+        paymentRepository.deleteAll();
+        refreshTokenRepository.deleteAll();
+        rateLimiter.reset();
+        when(emailService.isConfigured()).thenReturn(true);
+    }
+
+    /** A logged-in test user: access token + refresh cookie. */
+    public record Login(String userId, String accessToken, Cookie refreshCookie) {
+        public String bearer() {
+            return "Bearer " + accessToken;
+        }
+    }
+
+    protected String toJson(Object o) throws Exception {
+        return json.writeValueAsString(o);
+    }
+
+    protected JsonNode body(MvcResult result) throws Exception {
+        return json.readTree(result.getResponse().getContentAsString());
+    }
+
+    protected void register(String email, String password) throws Exception {
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(toJson(Map.of("name", "Test User", "email", email, "password", password))))
+                .andExpect(status().isCreated());
+    }
+
+    protected void markVerified(String email) {
+        User u = userRepository.findByEmail(email).orElseThrow();
+        u.setEmailVerified(true);
+        u.setLastEmailSentAt(null); // pretend the 60s email cooldown has passed
+        userRepository.save(u);
+    }
+
+    protected MvcResult loginRaw(String email, String password) throws Exception {
+        return mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(toJson(Map.of("email", email, "password", password)))).andReturn();
+    }
+
+    protected Login login(String email, String password) throws Exception {
+        MvcResult r = loginRaw(email, password);
+        if (r.getResponse().getStatus() != 200) {
+            throw new IllegalStateException("login failed: " + r.getResponse().getContentAsString());
+        }
+        JsonNode b = body(r);
+        return new Login(b.get("id").asText(), b.get("token").asText(), r.getResponse().getCookie("rb_refresh"));
+    }
+
+    /** Registers, verifies and logs in a brand-new user. */
+    protected Login newUser(String email) throws Exception {
+        register(email, STRONG_PASSWORD);
+        markVerified(email);
+        return login(email, STRONG_PASSWORD);
+    }
+}

@@ -1,0 +1,24 @@
+# Backend
+resumebuilderapi/target/
+*.class
+*.log
+
+# Frontend
+resumebuilder-client/node_modules/
+resumebuilder-client/dist/
+resumebuilder-client/.env
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Secrets
+.env
+*.env
+!*.env.example
+resumebuilderapi/backend.env
+e2e/node_modules
+e2e/test-results
+e2e/playwright-report

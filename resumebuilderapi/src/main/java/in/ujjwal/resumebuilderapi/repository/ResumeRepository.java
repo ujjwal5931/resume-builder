@@ -1,0 +1,20 @@
+package in.ujjwal.resumebuilderapi.repository;
+
+import in.ujjwal.resumebuilderapi.document.Resume;
+import org.springframework.data.mongodb.repository.MongoRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface ResumeRepository extends MongoRepository<Resume, String> {
+
+    List<Resume> findByUserIdOrderByUpdatedAtDesc(String userId);
+
+    Optional<Resume> findByIdAndUserId(String id, String userId);
+
+    Optional<Resume> findByShareIdAndSharedTrue(String shareId);
+
+    long countByUserId(String userId);
+
+    void deleteByUserId(String userId);
+}
