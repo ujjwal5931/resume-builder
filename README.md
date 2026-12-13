@@ -71,7 +71,7 @@ You need **JDK 21+**, **Node.js 20+** and **MongoDB** (local, or a free Atlas cl
 |---|---|---|
 | MongoDB Atlas (optional) | Database | `mongodb+srv://…` connection string |
 | Cloudinary | Profile photos | cloud name, API key, API secret |
-| Brevo (or Gmail) | Emails | SMTP login, SMTP key, a verified sender address |
+| Brevo (or Gmail) | Emails | SMTP login and key for local use, an API key (`xkeysib-…`) for hosting, and a verified sender address |
 | Razorpay | Premium upgrade | Test Mode key id (`rzp_test_…`) and secret |
 
 **2. Backend settings.** Copy `resumebuilderapi/backend.env.example` to `resumebuilderapi/backend.env` and fill it in. `JWT_SECRET` must be at least 32 characters.
@@ -92,7 +92,7 @@ In development the frontend calls `/api/...` on its own address and Vite forward
 ## Tests
 
 ```bash
-cd resumebuilderapi && ./mvnw test        # 60 backend tests (embedded MongoDB)
+cd resumebuilderapi && ./mvnw test        # 63 backend tests (embedded MongoDB)
 cd resumebuilder-client && npm test        # 38 frontend tests (Vitest + Testing Library)
 cd e2e && npm install && npx playwright install chromium && npm test   # 11 browser tests, app must be running
 ```
@@ -128,6 +128,7 @@ Errors always come back as `{ "message": "..." }` with a matching status code (4
 
 | Problem | Fix |
 |---|---|
+| Emails hang or never arrive on Render | Render's free plan blocks SMTP ports. Set `BREVO_API_KEY` so emails go through Brevo's web API instead. |
 | No verification email | Check the API log. With Brevo, `MAIL_FROM` must be a verified sender and your IP may need to be authorised. With Gmail, use an App Password. |
 | Photo upload fails | The Cloudinary values in `backend.env` are missing or wrong. |
 | Razorpay "Authentication failed" | The key id and secret don't belong together, or were regenerated. Update both. |
