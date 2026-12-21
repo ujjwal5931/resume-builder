@@ -273,7 +273,13 @@ const EditResume = () => {
               onChange={(e) => change((prev) => ({ ...prev, title: e.target.value }))}
               className="font-display text-[19px] font-bold bg-transparent rounded px-1.5 py-0.5 min-w-0 w-full max-w-[320px] hover:bg-desk focus:bg-desk focus:outline-none"
             />
-            <span role="status" className={`${saveState.status === "error" ? "inline text-danger" : "hidden sm:inline text-pencil"} text-[14px] whitespace-nowrap`}>
+            <span role="status" className={`${saveState.status === "error" ? "inline-flex text-danger" : "hidden sm:inline-flex text-pencil"} items-center gap-1.5 text-[14px] whitespace-nowrap`}>
+              <span
+                aria-hidden="true"
+                className={`size-2 rounded-full ${
+                  saveState.status === "error" ? "bg-danger" : saveState.status === "saved" || !saveState.status ? "bg-ok" : "bg-[#b98900] animate-pulse"
+                }`}
+              />
               {statusText}
               {saveState.status === "error" && (
                 <button className="link ml-2 !text-danger cursor-pointer" onClick={() => save(resume)}>Try again</button>
@@ -281,13 +287,13 @@ const EditResume = () => {
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button className="btn btn-secondary btn-sm" onClick={() => setOpenShare(true)} aria-label={resume.shared ? "Shared" : "Share"}>
+            <button className="btn btn-secondary btn-sm !rounded-full" onClick={() => setOpenShare(true)} aria-label={resume.shared ? "Shared" : "Share"}>
               <Link2 size={16} /> <span className="hidden sm:inline">{resume.shared ? "Shared" : "Share"}</span>
             </button>
-            <button className="btn btn-secondary btn-sm" onClick={() => setOpenEmail(true)} aria-label="Email">
+            <button className="btn btn-secondary btn-sm !rounded-full" onClick={() => setOpenEmail(true)} aria-label="Email">
               <Mail size={16} /> <span className="hidden sm:inline">Email</span>
             </button>
-            <button className="btn btn-primary btn-sm" onClick={handleDownload} disabled={downloading}>
+            <button className="btn btn-primary btn-sm !rounded-full !px-4" onClick={handleDownload} disabled={downloading}>
               {downloading ? <Spinner size={16} label="Preparing PDF" /> : <Download size={16} />} PDF
             </button>
           </div>
@@ -328,11 +334,18 @@ const EditResume = () => {
                     <button
                       onClick={() => setStep(i)}
                       aria-current={i === step ? "step" : undefined}
-                      className={`px-2.5 py-1.5 rounded-md text-[14px] font-semibold whitespace-nowrap cursor-pointer ${
-                        i === step ? "bg-ink text-white" : "text-pencil hover:text-ink hover:bg-desk"
+                      className={`inline-flex items-center gap-1.5 pl-1 pr-3 py-1 rounded-full text-[14px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                        i === step ? "bg-ink text-white" : i < step ? "text-ink hover:bg-desk" : "text-pencil hover:text-ink hover:bg-desk"
                       }`}
                     >
-                      {i + 1}. {s.label}
+                      <span
+                        className={`inline-flex size-6 items-center justify-center rounded-full text-[12px] font-mono ${
+                          i === step ? "bg-highlight text-ink" : i < step ? "bg-ok/15 text-ok" : "bg-desk"
+                        }`}
+                      >
+                        {i + 1}
+                      </span>
+                      {s.label}
                     </button>
                   </li>
                 ))}
@@ -346,6 +359,10 @@ const EditResume = () => {
             >
               <PanelLeftClose size={20} />
             </button>
+          </div>
+
+          <div className="shrink-0 h-[3px] bg-desk" aria-hidden="true">
+            <div className="h-full bg-highlight transition-[width] duration-500" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto p-5 md:p-7">
@@ -364,15 +381,15 @@ const EditResume = () => {
           </div>
 
           <div className="shrink-0 bg-paper border-t border-rule px-5 md:px-7 py-3 flex justify-between gap-3">
-            <button className="btn btn-secondary" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0}>
+            <button className="btn btn-secondary !rounded-full" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0}>
               Back
             </button>
             {step < STEPS.length - 1 ? (
-              <button className="btn btn-primary" onClick={() => setStep(step + 1)}>
+              <button className="btn btn-primary !rounded-full" onClick={() => setStep(step + 1)}>
                 Next: {STEPS[step + 1].label}
               </button>
             ) : (
-              <button className="btn btn-primary" onClick={() => { setTab("check"); setMobileView("preview"); }}>
+              <button className="btn btn-highlight !rounded-full" onClick={() => { setTab("check"); setMobileView("preview"); }}>
                 Check my resume
               </button>
             )}
@@ -407,12 +424,19 @@ const EditResume = () => {
                   }`}
                 >
                   {t.label}
-                  {t.badge !== undefined && <span className="tag ml-2 !py-0 tabular-nums">{t.badge}</span>}
+                  {t.badge !== undefined && (
+                    <span
+                      className="ml-2 inline-flex min-w-7 justify-center rounded-full px-1.5 text-[12px] font-bold tabular-nums text-white"
+                      style={{ background: t.badge >= 85 ? "var(--color-ok)" : t.badge >= 65 ? "#b98900" : "var(--color-danger)" }}
+                    >
+                      {t.badge}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
             {tab !== "check" && (
-              <div className="ml-auto mb-1.5 hidden sm:flex rounded-lg border border-rule bg-paper p-0.5" role="group" aria-label="Page size">
+              <div className="ml-auto mb-1.5 hidden sm:flex rounded-full border border-rule bg-paper p-0.5" role="group" aria-label="Page size">
                 {[
                   { id: "width", label: "Fit width" },
                   { id: "page", label: "Whole page" },
@@ -421,7 +445,7 @@ const EditResume = () => {
                     key={f.id}
                     aria-pressed={fit === f.id}
                     onClick={() => setFit(f.id)}
-                    className={`px-2.5 py-1 rounded-md text-[13px] font-semibold cursor-pointer ${
+                    className={`px-3 py-1 rounded-full text-[13px] font-semibold cursor-pointer ${
                       fit === f.id ? "bg-ink text-white" : "text-pencil hover:text-ink"
                     }`}
                   >
@@ -457,7 +481,7 @@ const EditResume = () => {
 
           {tab === "check" && (
             <div className="flex-1 min-h-0 overflow-y-auto p-4 md:p-6">
-              <div className="panel p-6 max-w-2xl mx-auto">
+              <div className="panel !rounded-2xl p-6 md:p-8 max-w-2xl mx-auto">
                 <AtsPanel resume={resume} />
               </div>
             </div>

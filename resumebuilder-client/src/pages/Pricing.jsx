@@ -88,15 +88,18 @@ const Pricing = () => {
     <div className="min-h-screen">
       <Navbar />
       <main className="max-w-[920px] mx-auto px-4 md:px-6 py-12">
-        <h1 className="text-[38px] font-bold leading-tight">{isPremium ? "Plan and billing" : "Unlock every layout"}</h1>
+        <p className="eyebrow">{isPremium ? "Billing" : "Pricing"}</p>
+        <h1 className="mt-2 text-[40px] md:text-[52px] font-extrabold leading-[1.02] tracking-[-0.02em]">
+          {isPremium ? <>Plan and <span className="accent font-normal text-[1.1em]">billing</span></> : <>Unlock <span className="accent font-normal text-[1.1em]">every</span> layout</>}
+        </h1>
         <p className="text-ink-soft mt-2 text-[18px]">
           {isPremium ? "You have Premium. Thanks for supporting the project." : "One payment of ₹999. No subscription, nothing renews."}
         </p>
 
         <div className="mt-10 grid md:grid-cols-2 gap-6">
-          <section className="panel p-7">
+          <section className="panel !rounded-3xl p-8">
             <h2 className="text-[22px] font-bold">Free</h2>
-            <p className="font-display text-[40px] font-bold mt-2">₹0</p>
+            <p className="font-display text-[52px] font-extrabold leading-none mt-3">₹0</p>
             <ul className="mt-5 space-y-2.5">
               {FREE.map((f) => (
                 <li key={f} className="flex gap-2"><Check size={18} className="text-ok mt-0.5 shrink-0" aria-hidden="true" />{f}</li>
@@ -105,20 +108,21 @@ const Pricing = () => {
             <p className="mt-7 text-pencil font-semibold">{isPremium ? "Included" : "Your current plan"}</p>
           </section>
 
-          <section className="sheet p-7 relative">
-            <h2 className="text-[22px] font-bold flex items-center gap-2"><Crown size={20} /> Premium</h2>
-            <p className="font-display text-[40px] font-bold mt-2">
-              <span className="mark">₹999</span> <span className="text-[17px] font-sans font-normal text-pencil">once</span>
+          <section className="relative overflow-hidden rounded-3xl bg-ink text-white p-8 shadow-[0_30px_60px_-30px_rgba(20,33,61,0.8)]">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-highlight/10 blur-3xl" />
+            <h2 className="relative text-[22px] font-bold flex items-center gap-2"><Crown size={20} className="text-highlight" /> Premium</h2>
+            <p className="relative font-display text-[52px] font-extrabold leading-none mt-3">
+              <span className="text-highlight">₹999</span> <span className="text-[17px] font-sans font-normal text-white/60">once</span>
             </p>
-            <ul className="mt-5 space-y-2.5">
+            <ul className="relative mt-5 space-y-2.5 text-white/85">
               {PREMIUM.map((f) => (
-                <li key={f} className="flex gap-2"><Check size={18} className="text-ok mt-0.5 shrink-0" aria-hidden="true" />{f}</li>
+                <li key={f} className="flex gap-2"><Check size={18} className="text-highlight mt-0.5 shrink-0" aria-hidden="true" />{f}</li>
               ))}
             </ul>
             {isPremium ? (
-              <p className="mt-7 font-semibold text-ok">Active on your account</p>
+              <p className="relative mt-7 font-semibold text-highlight">Active on your account</p>
             ) : (
-              <button className="btn btn-primary w-full mt-7 !py-3" onClick={handleUpgrade} disabled={processing}>
+              <button className="relative btn btn-highlight !rounded-full w-full mt-7 !py-3" onClick={handleUpgrade} disabled={processing}>
                 {processing && <Spinner size={16} label="Opening payment" />}
                 Pay ₹999 and unlock
               </button>
@@ -129,7 +133,7 @@ const Pricing = () => {
         {payments.length > 0 && (
           <section className="mt-12">
             <h2 className="text-[22px] font-bold mb-4">Billing history</h2>
-            <div className="panel overflow-x-auto">
+            <div className="panel !rounded-2xl overflow-x-auto">
               <table className="w-full text-left text-[15px]">
                 <thead className="text-pencil border-b border-rule">
                   <tr>

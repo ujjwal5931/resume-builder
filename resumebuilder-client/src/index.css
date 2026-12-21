@@ -10,9 +10,11 @@
   --font-sans: "Source Sans 3", system-ui, sans-serif;
   --font-serif: "Source Serif 4", Georgia, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-accent: "Instrument Serif", "Source Serif 4", Georgia, serif;
 
-  --color-desk: #e7eaee;
-  --color-desk-deep: #d9dee4;
+  /* warm desk, so white sheets read as paper */
+  --color-desk: #f1ede5;
+  --color-desk-deep: #e4ded2;
   --color-paper: #ffffff;
   --color-ink: #14213d;
   --color-ink-soft: #2b3a58;
@@ -22,6 +24,8 @@
   --color-highlight-soft: #fff3b0;
   --color-danger: #b3261e;
   --color-ok: #2f6f4e;
+  /* a recruiter's red pen, used sparingly for notes in the margin */
+  --color-pen: #d4482a;
 }
 
 html {
@@ -31,7 +35,9 @@ html {
 
 body {
   font-family: var(--font-sans);
-  background: var(--color-desk);
+  background-color: var(--color-desk);
+  background-image: radial-gradient(rgba(20, 33, 61, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
   color: var(--color-ink);
   font-size: 16px;
   line-height: 1.5;
@@ -65,6 +71,55 @@ h3,
 }
 
 @layer components {
+  /* Italic serif accent inside big headings */
+  .accent {
+    font-family: var(--font-accent);
+    font-weight: 400;
+    font-style: italic;
+    letter-spacing: -0.01em;
+  }
+
+  /* Small mono label above headings */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-pencil);
+  }
+
+  /* Fade and lift in when scrolled into view (see components/fx.jsx) */
+  .reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Paper card that lifts toward you on hover */
+  .lift {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s;
+  }
+  .lift:hover {
+    transform: translateY(-6px) rotate(-0.6deg);
+    box-shadow:
+      0 1px 1px rgba(20, 33, 61, 0.06),
+      0 6px 10px rgba(20, 33, 61, 0.06),
+      0 28px 50px -14px rgba(20, 33, 61, 0.3);
+  }
+
+  /* Hand-drawn style underline in red pen */
+  .pen-underline {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 C 50 2, 120 12, 198 5' fill='none' stroke='%23d4482a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 100% 0.32em;
+    padding-bottom: 0.08em;
+  }
+
   /* A highlighter stroke behind text: the one signature mark of the brand */
   .mark {
     background-image: linear-gradient(transparent 52%, var(--color-highlight) 52%, var(--color-highlight) 92%, transparent 92%);
@@ -94,7 +149,8 @@ h3,
   .panel {
     background: var(--color-paper);
     border: 1px solid var(--color-rule);
-    border-radius: 10px;
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(20, 33, 61, 0.04);
   }
 
   .field-label {
@@ -147,8 +203,11 @@ h3,
     font-weight: 600;
     line-height: 1.2;
     cursor: pointer;
-    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s, transform 0.15s, box-shadow 0.2s;
     white-space: nowrap;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
   }
   .btn:disabled {
     opacity: 0.55;
@@ -157,6 +216,7 @@ h3,
   .btn-primary {
     background: var(--color-ink);
     color: #fff;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 8px 20px -10px rgba(20, 33, 61, 0.6);
   }
   .btn-primary:hover:not(:disabled) {
     background: var(--color-ink-soft);
@@ -217,6 +277,34 @@ h3,
     border-radius: 999px;
     background: var(--color-desk);
     color: var(--color-ink);
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee {
+  animation: marquee 38s linear infinite;
+}
+.marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .marquee {
+    animation: none;
   }
 }
 

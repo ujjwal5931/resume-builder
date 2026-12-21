@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Copy, Eye, Link2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { Copy, Eye, FileText, Gauge, Link2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import Navbar from "../components/Navbar.jsx";
 import Modal from "../components/Modal.jsx";
 import Input from "../components/Input.jsx";
@@ -13,13 +13,20 @@ import { getErrorMessage } from "../util/helper";
 import { analyzeResume } from "../util/ats";
 import { timeAgo } from "../util/time";
 import { useAppContext } from "../context/AppContext";
+import { Reveal, ScoreRing } from "../components/fx.jsx";
 
 const CARD_WIDTH = 236;
 
-const ScoreTag = ({ score }) => (
-  <span className="tag" title="ATS score out of 100" style={{ background: score >= 85 ? "#E3F1E8" : score >= 65 ? "#FFF3B0" : "#F1E3E2" }}>
-    {score}/100
-  </span>
+const Stat = ({ icon: Icon, label, value }) => (
+  <div className="panel !rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-4">
+    <span className="hidden sm:inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-highlight/70 text-ink">
+      <Icon size={18} />
+    </span>
+    <div>
+      <p className="font-display text-[22px] sm:text-[26px] font-extrabold leading-none">{value}</p>
+      <p className="mt-1 text-[12px] sm:text-[13px] text-pencil leading-tight">{label}</p>
+    </div>
+  </div>
 );
 
 const ResumeCard = ({ resume, onDuplicate, onDelete }) => {
@@ -35,10 +42,10 @@ const ResumeCard = ({ resume, onDuplicate, onDelete }) => {
   }, []);
 
   return (
-    <li className="group">
+    <Reveal as="li" className="group">
       <div
         onClick={() => navigate(`/resume/${resume.id}`)}
-        className="block sheet overflow-hidden transition-transform group-hover:-translate-y-1 cursor-pointer"
+        className="relative block sheet lift overflow-hidden cursor-pointer"
         style={{ width: CARD_WIDTH, height: CARD_WIDTH * 1.414 }}
         aria-hidden="true"
       >
@@ -50,6 +57,10 @@ const ResumeCard = ({ resume, onDuplicate, onDelete }) => {
             containerWidth={CARD_WIDTH}
           />
         </div>
+        <div className="absolute bottom-2.5 right-2.5 rounded-full bg-paper/95 p-1 shadow-[0_6px_16px_-8px_rgba(20,33,61,0.5)]" title={`ATS score ${score} out of 100`}>
+          <ScoreRing score={score} size={42} stroke={4} />
+        </div>
+        <div className="absolute inset-0 bg-ink/0 group-hover:bg-ink/5 transition-colors" />
       </div>
       <div className="mt-3 flex items-start justify-between gap-2" style={{ width: CARD_WIDTH }}>
         <div className="min-w-0">
@@ -58,7 +69,6 @@ const ResumeCard = ({ resume, onDuplicate, onDelete }) => {
           </Link>
           <p className="text-[14px] text-pencil">Edited {timeAgo(resume.updatedAt)}</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            <ScoreTag score={score} />
             {resume.shared && (
               <span className="tag" title="Public link is on">
                 <Link2 size={12} /> {resume.viewCount || 0} view{resume.viewCount === 1 ? "" : "s"}
@@ -87,7 +97,7 @@ const ResumeCard = ({ resume, onDuplicate, onDelete }) => {
           )}
         </div>
       </div>
-    </li>
+    </Reveal>
   );
 };
 
@@ -152,6 +162,8 @@ const Dashboard = () => {
   };
 
   const firstName = user?.name?.split(" ")[0];
+  const best = useMemo(() => resumes.reduce((m, r) => Math.max(m, analyzeResume(r).score), 0), [resumes]);
+  const views = resumes.reduce((n, r) => n + (r.shared ? r.viewCount || 0 : 0), 0);
 
   return (
     <div className="min-h-screen">
@@ -159,21 +171,34 @@ const Dashboard = () => {
       <main className="max-w-[1320px] mx-auto px-4 md:px-6 py-10">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-[34px] font-bold leading-tight">{firstName ? `${firstName}'s resumes` : "Your resumes"}</h1>
-            <p className="text-ink-soft mt-1">Keep one version for each kind of job you apply to.</p>
+            <p className="eyebrow">Your desk</p>
+            <h1 className="mt-2 text-[38px] md:text-[46px] font-extrabold leading-[1.02] tracking-[-0.02em]">
+              {firstName ? <>Hi {firstName}, <span className="accent font-normal text-[1.1em]">your resumes.</span></> : "Your resumes"}
+            </h1>
+            <p className="text-ink-soft mt-2">Keep one version for each kind of job you apply to.</p>
           </div>
-          <button className="btn btn-primary" onClick={() => setOpenCreate(true)}>
+          <button className="btn btn-primary !rounded-full !px-6" onClick={() => setOpenCreate(true)}>
             <Plus size={18} /> New resume
           </button>
         </div>
 
+        {!loading && resumes.length > 0 && (
+          <div className="mb-12 grid grid-cols-3 gap-3 sm:gap-4">
+            <Stat icon={FileText} label={resumes.length === 1 ? "resume" : "resumes"} value={resumes.length} />
+            <Stat icon={Gauge} label="best ATS score" value={best} />
+            <Stat icon={Link2} label="views on shared links" value={views} />
+          </div>
+        )}
+
         {loading ? (
           <div className="py-24 flex justify-center"><Spinner label="Loading resumes" /></div>
         ) : resumes.length === 0 ? (
-          <div className="panel p-10 max-w-xl">
-            <h2 className="text-[24px] font-bold">Start your first resume</h2>
+          <div className="panel !rounded-3xl p-10 max-w-xl relative overflow-hidden">
+            <div aria-hidden="true" className="absolute -right-16 -top-16 size-48 rounded-full bg-highlight/40 blur-2xl" />
+            <p className="eyebrow relative">Empty desk</p>
+            <h2 className="relative mt-2 text-[28px] font-extrabold">Start your <span className="accent font-normal text-[1.1em]">first</span> resume</h2>
             <p className="mt-2 text-ink-soft">Give it a name, like "Backend developer" or "Internships 2026". You can add more versions later.</p>
-            <button className="btn btn-primary mt-6" onClick={() => setOpenCreate(true)}>
+            <button className="btn btn-primary !rounded-full mt-6" onClick={() => setOpenCreate(true)}>
               <Plus size={18} /> New resume
             </button>
           </div>
@@ -182,10 +207,12 @@ const Dashboard = () => {
             <li>
               <button
                 onClick={() => setOpenCreate(true)}
-                className="flex flex-col items-center justify-center gap-3 rounded-[2px] border-2 border-dashed border-[#b9c0ca] text-pencil hover:text-ink hover:border-ink cursor-pointer"
+                className="group/new flex flex-col items-center justify-center gap-3 rounded-[4px] border-2 border-dashed border-[#c9c1b2] bg-paper/40 text-pencil hover:text-ink hover:border-ink hover:bg-paper transition-colors cursor-pointer"
                 style={{ width: CARD_WIDTH, height: CARD_WIDTH * 1.414 }}
               >
-                <Plus size={28} />
+                <span className="inline-flex size-12 items-center justify-center rounded-full bg-highlight text-ink transition-transform group-hover/new:rotate-90">
+                  <Plus size={24} />
+                </span>
                 <span className="font-semibold">New resume</span>
               </button>
             </li>
