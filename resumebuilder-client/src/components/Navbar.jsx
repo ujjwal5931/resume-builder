@@ -21,7 +21,7 @@ export const Avatar = ({ user, size = 36 }) => {
 };
 
 const navClass = ({ isActive }) =>
-  `px-3 py-2 rounded-md text-[15px] font-semibold ${isActive ? "bg-desk text-ink" : "text-pencil hover:text-ink"}`;
+  `px-3.5 py-1.5 rounded-full text-[15px] font-semibold transition-colors ${isActive ? "bg-ink text-white" : "text-pencil hover:text-ink hover:bg-desk"}`;
 
 const Navbar = ({ wide = false }) => {
   const { user, logout } = useAppContext();
@@ -51,7 +51,7 @@ const Navbar = ({ wide = false }) => {
   const isPremium = user?.subscriptionPlan === "premium";
 
   return (
-    <header className="bg-paper border-b border-rule sticky top-0 z-30">
+    <header className="bg-paper/80 backdrop-blur-md supports-[backdrop-filter]:bg-paper/70 border-b border-rule sticky top-0 z-30">
       <div className={`${wide ? "max-w-[1500px]" : "max-w-[1320px]"} mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4`}>
         <div className="flex items-center gap-6">
           <Logo to={user ? "/dashboard" : "/"} />
@@ -108,8 +108,8 @@ const Navbar = ({ wide = false }) => {
           </div>
         ) : (
           <div className="flex items-center gap-2">
-            <Link to="/login" className="btn btn-ghost max-sm:btn-sm">Log in</Link>
-            <Link to="/register" className="btn btn-primary max-sm:hidden">Create account</Link>
+            <Link to="/login" className="btn btn-ghost !rounded-full max-sm:btn-sm">Log in</Link>
+            <Link to="/register" className="btn btn-primary !rounded-full max-sm:hidden">Create account</Link>
           </div>
         )}
       </div>

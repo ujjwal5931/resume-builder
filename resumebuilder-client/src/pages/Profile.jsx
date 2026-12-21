@@ -16,7 +16,7 @@ import { setAccessToken } from "../util/tokenStore";
 import { useAppContext } from "../context/AppContext";
 
 const Card = ({ title, help, children, danger }) => (
-  <section className={`panel p-6 ${danger ? "!border-danger/40" : ""}`}>
+  <section className={`panel !rounded-2xl p-6 md:p-7 ${danger ? "!border-danger/40" : ""}`}>
     <h2 className={`text-[20px] font-bold ${danger ? "text-danger" : ""}`}>{title}</h2>
     {help && <p className="text-ink-soft mt-1 mb-5">{help}</p>}
     {children}
@@ -130,7 +130,10 @@ const Profile = () => {
     <div className="min-h-screen">
       <Navbar />
       <main className="max-w-[760px] mx-auto px-4 md:px-6 py-10">
-        <h1 className="text-[34px] font-bold">Account settings</h1>
+        <p className="eyebrow">Account</p>
+        <h1 className="mt-2 text-[38px] md:text-[46px] font-extrabold leading-[1.02] tracking-[-0.02em]">
+          Your <span className="accent font-normal text-[1.1em]">settings</span>
+        </h1>
         <p className="text-ink-soft mt-1">
           {user.email}
           {user.emailVerified && (

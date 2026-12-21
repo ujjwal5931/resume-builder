@@ -55,7 +55,8 @@ export const AppContextProvider = ({ children }) => {
   return (
     <AppContext.Provider value={{ user, loading, setUserAfterLogin, refreshUser, logout, clearUser }}>
       {serverWaking && (
-        <div role="status" className="fixed top-0 inset-x-0 z-50 bg-highlighter text-ink text-center text-[15px] font-semibold px-4 py-2">
+        <div role="status" className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,34rem)] rounded-2xl bg-ink text-white text-center text-[14px] font-semibold px-5 py-3 shadow-[0_20px_40px_-20px_rgba(20,33,61,0.7)] flex items-center justify-center gap-3">
+          <span className="size-2 shrink-0 rounded-full bg-highlight animate-pulse" aria-hidden="true" />
           Starting the server. On the free plan this takes up to a minute after a quiet spell.
         </div>
       )}
