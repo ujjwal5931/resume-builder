@@ -436,7 +436,7 @@ const EditResume = () => {
           {tab === "check" && (
             <div className="flex-1 min-h-0 overflow-y-auto p-4 md:p-6">
               <div className="panel !rounded-2xl p-6 md:p-8 max-w-2xl mx-auto">
-                <AtsPanel resume={resume} />
+                <AtsPanel resume={resume} saveNow={saveNow} />
               </div>
             </div>
           )}

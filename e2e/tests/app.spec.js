@@ -80,6 +80,39 @@ test("build a resume: autosave, link safety, labelled links, ATS check and desig
   await expect(page.getByText(/^Saved/)).toBeVisible({ timeout: 15000 });
 });
 
+test("AI job match: asks first, then shows the evidence (the AI is replaced by a fake)", async ({ page }) => {
+  await page.route("**/api/ai/allowance", (route) => route.fulfill({ json: { enabled: true, used: 0, limit: 3 } }));
+  await page.route("**/api/ai/job-match", (route) =>
+    route.fulfill({
+      json: {
+        match: {
+          jobTitle: "Java Developer", score: 64, resumeShortened: false,
+          parts: [{ id: "skills", label: "Skills", score: 64, weight: 45, reason: "1 of 2 found" }],
+          items: [
+            { name: "Spring Boot", kind: "skill", required: true, status: "match", evidence: "builds Spring Boot APIs" },
+            { name: "Kafka", kind: "skill", required: true, status: "not_found", evidence: "" },
+          ],
+          advice: [{ section: "summary", text: "Name the role you want first." }],
+        },
+        allowance: { enabled: true, used: 1, limit: 3 },
+      },
+    })
+  );
+  await uiLogin(page, email);
+  await page.goto(resumeUrl);
+  await page.getByRole("tab", { name: /Check/ }).click();
+  await page.getByLabel("Job description").fill("We need a Java developer who knows Spring Boot, Kafka and Docker well.");
+  const button = page.getByRole("button", { name: "Compare with AI" });
+  await expect(button).toBeDisabled();
+  await page.getByLabel(/Send my resume text/).check();
+  const sent = page.waitForRequest("**/api/ai/job-match");
+  await button.click();
+  expect((await sent).postDataJSON()).toMatchObject({ resumeId: resumeUrl.split("/resume/")[1], consent: true });
+  await expect(page.getByText("64/100")).toBeVisible();
+  await expect(page.getByText("“builds Spring Boot APIs”")).toBeVisible();
+  await expect(page.getByText("2 of 3 left today")).toBeVisible();
+});
+
 test("download a PDF with clickable links", async ({ page }) => {
   await uiLogin(page, email);
   await page.goto(resumeUrl);
@@ -155,7 +188,10 @@ test("session survives a reload, logout really ends it", async ({ page }) => {
   expect(inStorage).not.toMatch(/eyJ/); // no JWT in web storage
 
   await page.getByRole("button", { name: "Ujjwal Test" }).click();
+  // wait for the logout to finish: opening a page sooner would cancel the request
+  const loggedOut = page.waitForResponse("**/api/auth/logout");
   await page.getByRole("menuitem", { name: "Log out" }).click();
+  await loggedOut;
   await page.goto("/dashboard");
   await page.waitForURL("**/login");
 

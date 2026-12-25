@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { Check, X } from "lucide-react";
 import { analyzeResume, scoreLabel } from "../../util/ats";
+import JobMatchPanel from "./JobMatchPanel.jsx";
 
 // Shows the ATS score, what to fix, and (optionally) keyword match against a job description
-const AtsPanel = ({ resume }) => {
+const AtsPanel = ({ resume, saveNow }) => {
   const [jobDescription, setJobDescription] = useState("");
   const { score, checks, match } = useMemo(() => analyzeResume(resume, jobDescription), [resume, jobDescription]);
   const failing = checks.filter((c) => !c.passed);
@@ -55,7 +56,7 @@ const AtsPanel = ({ resume }) => {
 
       <section className="mt-8 pt-6 border-t border-rule">
         <h3 className="text-[17px] font-bold">Compare with a job</h3>
-        <p className="text-[14px] text-pencil mb-3">Paste the job description. Nothing you paste is saved or sent anywhere.</p>
+        <p className="text-[14px] text-pencil mb-3">Paste the job description. The keyword match runs in your browser and sends nothing.</p>
         <label htmlFor="jd" className="sr-only">Job description</label>
         <textarea
           id="jd"
@@ -91,6 +92,7 @@ const AtsPanel = ({ resume }) => {
             )}
           </div>
         )}
+        {resume.id && saveNow && <JobMatchPanel resumeId={resume.id} jobDescription={jobDescription} saveNow={saveNow} />}
       </section>
     </div>
   );

@@ -6,6 +6,7 @@ import in.ujjwal.resumebuilderapi.dto.CreateResumeRequest;
 import in.ujjwal.resumebuilderapi.dto.PublicResumeResponse;
 import in.ujjwal.resumebuilderapi.exception.BadRequestException;
 import in.ujjwal.resumebuilderapi.exception.NotFoundException;
+import in.ujjwal.resumebuilderapi.repository.JobMatchRepository;
 import in.ujjwal.resumebuilderapi.repository.ResumeRepository;
 import in.ujjwal.resumebuilderapi.util.AppConstants;
 import in.ujjwal.resumebuilderapi.util.ResumeSanitizer;
@@ -36,6 +37,7 @@ public class ResumeService {
     private final ResumeRepository resumeRepository;
     private final FileUploadService fileUploadService;
     private final TemplatesService templatesService;
+    private final JobMatchRepository jobMatchRepository;
     private final MongoTemplate mongoTemplate;
 
     public Resume createResume(CreateResumeRequest request, User user) {
@@ -190,6 +192,7 @@ public class ResumeService {
     public void deleteResume(String id, User user) {
         Resume resume = getResumeById(id, user);
         resumeRepository.delete(resume);
+        jobMatchRepository.deleteByResumeId(resume.getId());
         log.info("Deleted resume {}", id);
     }
 

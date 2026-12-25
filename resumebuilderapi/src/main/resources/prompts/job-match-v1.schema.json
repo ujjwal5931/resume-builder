@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["jobTitle", "yearsRequired", "requirements", "advice"],
+  "properties": {
+    "jobTitle": { "type": ["string", "null"] },
+    "yearsRequired": { "type": ["number", "null"] },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "kind", "required", "status", "evidence"],
+        "properties": {
+          "name": { "type": "string" },
+          "kind": { "type": "string", "enum": ["skill", "duty", "education"] },
+          "required": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["match", "partial", "not_found"] },
+          "evidence": { "type": "string" }
+        }
+      }
+    },
+    "advice": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["section", "text"],
+        "properties": {
+          "section": {
+            "type": "string",
+            "enum": ["summary", "workExperience", "projects", "education", "skills", "certifications"]
+          },
+          "text": { "type": "string" }
+        }
+      }
+    }
+  }
+}

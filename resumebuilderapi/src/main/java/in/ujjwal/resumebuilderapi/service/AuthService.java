@@ -9,6 +9,7 @@ import in.ujjwal.resumebuilderapi.exception.AccountLockedException;
 import in.ujjwal.resumebuilderapi.exception.BadRequestException;
 import in.ujjwal.resumebuilderapi.exception.ResourceExistsException;
 import in.ujjwal.resumebuilderapi.exception.UnauthorizedException;
+import in.ujjwal.resumebuilderapi.repository.JobMatchRepository;
 import in.ujjwal.resumebuilderapi.repository.ResumeRepository;
 import in.ujjwal.resumebuilderapi.repository.UserRepository;
 import in.ujjwal.resumebuilderapi.security.JwtUtil;
@@ -43,6 +44,8 @@ public class AuthService {
     private final EmailService emailService;
     private final JwtUtil jwtUtil;
     private final RefreshTokenService refreshTokenService;
+    private final JobMatchRepository jobMatchRepository;
+    private final AiUsageService aiUsageService;
 
     @Value("${app.frontend.url}")
     private String frontendUrl;
@@ -262,6 +265,8 @@ public class AuthService {
             throw new BadRequestException("Password is incorrect");
         }
         resumeRepository.deleteByUserId(user.getId());
+        jobMatchRepository.deleteByUserId(user.getId());
+        aiUsageService.deleteAll(user.getId());
         refreshTokenService.deleteAll(user.getId());
         userRepository.delete(user);
         log.info("Account deleted: {}", user.getId());
