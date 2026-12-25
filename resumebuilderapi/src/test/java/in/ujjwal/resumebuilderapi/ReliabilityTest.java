@@ -4,7 +4,6 @@ import in.ujjwal.resumebuilderapi.document.Payment;
 import in.ujjwal.resumebuilderapi.document.Resume;
 import in.ujjwal.resumebuilderapi.document.User;
 import in.ujjwal.resumebuilderapi.service.ResumeService;
-import in.ujjwal.resumebuilderapi.service.TemplatesService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -12,7 +11,6 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -42,7 +40,6 @@ class ReliabilityTest extends IntegrationTestBase {
 
     @Autowired private ResumeService resumeService;
     @Autowired private MongoTemplate mongoTemplate;
-    @MockitoSpyBean private TemplatesService templatesService;
 
     private Resume savedResume(String userId) {
         return resumeRepository.save(Resume.builder().userId(userId).title("Old title")
