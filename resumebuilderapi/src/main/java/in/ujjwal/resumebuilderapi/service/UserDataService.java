@@ -5,6 +5,7 @@ import in.ujjwal.resumebuilderapi.document.CoverLetter;
 import in.ujjwal.resumebuilderapi.document.InterviewSession;
 import in.ujjwal.resumebuilderapi.document.JobApplication;
 import in.ujjwal.resumebuilderapi.document.JobMatch;
+import in.ujjwal.resumebuilderapi.document.Portfolio;
 import in.ujjwal.resumebuilderapi.document.Resume;
 import in.ujjwal.resumebuilderapi.document.ResumeVersion;
 import lombok.RequiredArgsConstructor;
@@ -29,5 +30,6 @@ public class UserDataService {
         for (Class<?> type : OWNED) {
             mongoTemplate.remove(Query.query(Criteria.where("userId").is(userId)), type);
         }
+        mongoTemplate.remove(Query.query(Criteria.where("_id").is(userId)), Portfolio.class);
     }
 }

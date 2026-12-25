@@ -1,6 +1,8 @@
 package in.ujjwal.resumebuilderapi.controller;
 
+import in.ujjwal.resumebuilderapi.dto.PublicPortfolioResponse;
 import in.ujjwal.resumebuilderapi.dto.PublicResumeResponse;
+import in.ujjwal.resumebuilderapi.service.PortfolioService;
 import in.ujjwal.resumebuilderapi.service.ResumeService;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class PublicController {
 
     private final ResumeService resumeService;
+    private final PortfolioService portfolioService;
 
     /** Used by Render's health check and by the frontend to wake the server up. */
     @GetMapping("/health")
@@ -31,5 +34,13 @@ public class PublicController {
                 .cacheControl(CacheControl.noStore())
                 .header("X-Robots-Tag", "noindex")
                 .body(resumeService.getPublicResume(shareId));
+    }
+
+    @GetMapping("/portfolios/{address}")
+    public ResponseEntity<PublicPortfolioResponse> getPortfolio(@PathVariable String address) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header("X-Robots-Tag", "noindex")
+                .body(portfolioService.getPublic(address));
     }
 }
