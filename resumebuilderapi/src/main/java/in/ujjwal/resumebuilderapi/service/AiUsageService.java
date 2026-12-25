@@ -52,7 +52,7 @@ public class AiUsageService {
         LocalDate day = today();
         long limit = limitOf(user);
         if (!take(day, user.getId(), limit)) {
-            throw new TooManyRequestsException("You have used your " + limit + " AI checks for today. "
+            throw new TooManyRequestsException("You have used your " + limit + " AI requests for today. "
                     + "Please come back tomorrow.");
         }
         if (!take(day, EVERYONE, siteLimit)) {
@@ -77,10 +77,6 @@ public class AiUsageService {
         Update update = new Update().inc("tokens", tokens);
         mongoTemplate.updateFirst(byId(day, user.getId()), update, AiUsage.class);
         mongoTemplate.updateFirst(byId(day, EVERYONE), update, AiUsage.class);
-    }
-
-    public void deleteAll(String userId) {
-        mongoTemplate.remove(Query.query(Criteria.where("userId").is(userId)), AiUsage.class);
     }
 
     private boolean take(LocalDate day, String owner, long limit) {

@@ -1,0 +1,44 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "jobTitle",
+    "questions"
+  ],
+  "properties": {
+    "jobTitle": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "question",
+          "tip"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "technical",
+              "resume",
+              "behaviour"
+            ]
+          },
+          "question": {
+            "type": "string"
+          },
+          "tip": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

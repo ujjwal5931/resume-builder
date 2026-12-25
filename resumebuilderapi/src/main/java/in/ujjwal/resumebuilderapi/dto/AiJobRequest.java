@@ -5,8 +5,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+/** A resume and a job description for the AI: job match, cover letter and interview practice. */
 @Data
-public class JobMatchRequest {
+public class AiJobRequest {
 
     /** Free AI plans allow about 8,000 tokens a minute, for the question and the answer together. */
     public static final int MAX_JOB_CHARS = 6000;

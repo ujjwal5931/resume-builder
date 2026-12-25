@@ -1,6 +1,7 @@
 package in.ujjwal.resumebuilderapi.service;
 
 import in.ujjwal.resumebuilderapi.document.Resume;
+import in.ujjwal.resumebuilderapi.document.ResumeVersion;
 import in.ujjwal.resumebuilderapi.document.User;
 import in.ujjwal.resumebuilderapi.dto.CreateResumeRequest;
 import in.ujjwal.resumebuilderapi.dto.PublicResumeResponse;
@@ -38,6 +39,7 @@ public class ResumeService {
     private final FileUploadService fileUploadService;
     private final TemplatesService templatesService;
     private final JobMatchRepository jobMatchRepository;
+    private final ResumeVersionService versionService;
     private final MongoTemplate mongoTemplate;
 
     public Resume createResume(CreateResumeRequest request, User user) {
@@ -80,7 +82,7 @@ public class ResumeService {
     }
 
     public Resume updateResume(String id, Resume updated, User user) {
-        getResumeById(id, user); // 404 before anything else if it isn't theirs
+        Resume before = getResumeById(id, user); // 404 before anything else if it isn't theirs
         Resume clean = ResumeSanitizer.sanitize(updated);
 
         // Basic users can only use the free templates
@@ -88,6 +90,8 @@ public class ResumeService {
         if (!allowed.contains(clean.getTemplate().getTheme())) {
             throw new BadRequestException("This template needs a Premium plan");
         }
+
+        versionService.saveBeforeNewSitting(before);
 
         // Write ONLY the editable content, field by field. Saving the whole document would also write back
         // old values of "shared" and "viewCount" if they changed while this save was running.
@@ -105,6 +109,27 @@ public class ResumeService {
         setOrRemove(update, "interests", clean.getInterests());
         setOrRemove(update, "sectionOrder", clean.getSectionOrder());
         return applyUpdate(id, user, update);
+    }
+
+    public List<ResumeVersion> versions(String id, User user) {
+        return versionService.list(getResumeById(id, user));
+    }
+
+    /** Copies the resume as it is stored now. */
+    public void saveVersion(String id, String reason, User user) {
+        versionService.save(getResumeById(id, user), reason);
+    }
+
+    /** Puts an older copy back. The present content is copied first, so this can be undone too. */
+    public Resume restoreVersion(String id, String versionId, User user) {
+        Resume current = getResumeById(id, user);
+        Resume old = versionService.content(current, versionId);
+        if (old.getTemplate() != null
+                && !templatesService.getAllowedTemplates(user).contains(old.getTemplate().getTheme())) {
+            old.setTemplate(current.getTemplate()); // made with Premium: bring the text back in today's design
+        }
+        versionService.save(current, "Before you restored a copy");
+        return updateResume(id, old, user);
     }
 
     public Resume duplicateResume(String id, User user) {
@@ -193,6 +218,7 @@ public class ResumeService {
         Resume resume = getResumeById(id, user);
         resumeRepository.delete(resume);
         jobMatchRepository.deleteByResumeId(resume.getId());
+        versionService.deleteAll(resume.getId());
         log.info("Deleted resume {}", id);
     }
 

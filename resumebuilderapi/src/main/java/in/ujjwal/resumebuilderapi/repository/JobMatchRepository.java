@@ -9,7 +9,5 @@ public interface JobMatchRepository extends MongoRepository<JobMatch, String> {
 
     Optional<JobMatch> findFirstByUserIdAndInputHash(String userId, String inputHash);
 
-    void deleteByUserId(String userId);
-
     void deleteByResumeId(String resumeId);
 }

@@ -24,8 +24,10 @@ export const waitForPendingSaves = (resumeId) =>
  *
  * Every edit gets a number. The resume counts as saved only when the number that was sent is still
  * the newest one, so an edit made during a save is never forgotten. Saves run one at a time.
+ *
+ * Cover letters use it too, with their own path.
  */
-export const useAutosave = (resumeId) => {
+export const useAutosave = (resumeId, pathOf = API_PATHS.RESUME.UPDATE) => {
   const [resume, setResume] = useState(null);
   const [saveState, setSaveState] = useState({ status: "saved", at: null, error: null });
 
@@ -63,7 +65,7 @@ export const useAutosave = (resumeId) => {
         const sending = editNumber.current;
         if (open.current) setSaveState((s) => ({ ...s, status: "saving", error: null }));
         try {
-          const res = await axiosInstance.put(API_PATHS.RESUME.UPDATE(resumeId), latest.current);
+          const res = await axiosInstance.put(pathOf(resumeId), latest.current);
           savedNumber.current = sending;
           if (open.current) {
             patch((current) => ({ ...current, updatedAt: res.data.updatedAt }));
@@ -72,7 +74,7 @@ export const useAutosave = (resumeId) => {
         } catch (err) {
           const message = getErrorMessage(err, "Couldn't save");
           if (open.current) setSaveState((s) => ({ ...s, status: "error", error: message }));
-          else toast.error("Your last change to the resume couldn't be saved.");
+          else toast.error("Your last change couldn't be saved.");
           return false;
         }
       }
@@ -82,7 +84,7 @@ export const useAutosave = (resumeId) => {
       running.current = null;
     });
     return running.current;
-  }, [resumeId, patch]);
+  }, [resumeId, pathOf, patch]);
 
   /** An edit by the user: show it now, save it soon. */
   const change = useCallback((updater) => {

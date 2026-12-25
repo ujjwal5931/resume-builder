@@ -4,6 +4,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import in.ujjwal.resumebuilderapi.document.User;
 import in.ujjwal.resumebuilderapi.document.AiUsage;
+import in.ujjwal.resumebuilderapi.document.CoverLetter;
+import in.ujjwal.resumebuilderapi.document.InterviewSession;
+import in.ujjwal.resumebuilderapi.document.JobApplication;
+import in.ujjwal.resumebuilderapi.document.ResumeVersion;
 import in.ujjwal.resumebuilderapi.repository.JobMatchRepository;
 import in.ujjwal.resumebuilderapi.repository.PaymentRepository;
 import in.ujjwal.resumebuilderapi.repository.RefreshTokenRepository;
@@ -27,6 +31,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.mockito.Mockito.when;
@@ -67,7 +72,10 @@ public abstract class IntegrationTestBase {
         paymentRepository.deleteAll();
         refreshTokenRepository.deleteAll();
         jobMatchRepository.deleteAll();
-        mongoTemplate.remove(new Query(), AiUsage.class);
+        for (Class<?> type : List.of(AiUsage.class, ResumeVersion.class, JobApplication.class, CoverLetter.class,
+                InterviewSession.class)) {
+            mongoTemplate.remove(new Query(), type);
+        }
         rateLimiter.reset();
         when(emailService.isConfigured()).thenReturn(true);
     }

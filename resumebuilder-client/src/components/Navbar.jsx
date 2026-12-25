@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { ChevronDown, Crown, LogOut, Settings } from "lucide-react";
+import { Briefcase, ChevronDown, Crown, FileText, LogOut, Mail, MessagesSquare, Settings } from "lucide-react";
 import { useAppContext } from "../context/AppContext";
 import { getInitials } from "../util/helper";
 import Logo from "./Logo.jsx";
@@ -20,8 +20,15 @@ export const Avatar = ({ user, size = 36 }) => {
   );
 };
 
+const PAGES = [
+  { to: "/dashboard", label: "Resumes", icon: FileText },
+  { to: "/applications", label: "Applications", icon: Briefcase },
+  { to: "/cover-letters", label: "Cover letters", icon: Mail },
+  { to: "/interview", label: "Interview", icon: MessagesSquare },
+];
+
 const navClass = ({ isActive }) =>
-  `px-3.5 py-1.5 rounded-full text-[15px] font-semibold transition-colors ${isActive ? "bg-ink text-white" : "text-pencil hover:text-ink hover:bg-desk"}`;
+  `px-3 py-1.5 whitespace-nowrap rounded-full text-[15px] font-semibold transition-colors ${isActive ? "bg-ink text-white" : "text-pencil hover:text-ink hover:bg-desk"}`;
 
 const Navbar = ({ wide = false }) => {
   const { user, logout } = useAppContext();
@@ -56,8 +63,8 @@ const Navbar = ({ wide = false }) => {
         <div className="flex items-center gap-6">
           <Logo to={user ? "/dashboard" : "/"} />
           {user && (
-            <nav className="hidden md:flex items-center gap-1" aria-label="Main">
-              <NavLink to="/dashboard" className={navClass}>Resumes</NavLink>
+            <nav className="hidden lg:flex items-center gap-1" aria-label="Main">
+              {PAGES.map((p) => <NavLink key={p.to} to={p.to} className={navClass}>{p.label}</NavLink>)}
               <NavLink to="/pricing" className={navClass}>{isPremium ? "Billing" : "Pricing"}</NavLink>
             </nav>
           )}
@@ -79,6 +86,7 @@ const Navbar = ({ wide = false }) => {
               <button
                 onClick={() => setMenuOpen(!menuOpen)}
                 className="flex items-center gap-2 rounded-full md:rounded-lg md:pl-1 md:pr-2 py-1 hover:bg-desk cursor-pointer"
+                aria-label={`Menu for ${user.name}`}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
               >
@@ -93,10 +101,15 @@ const Navbar = ({ wide = false }) => {
                     <p className="font-semibold truncate">{user.name}</p>
                     <p className="text-sm text-pencil truncate">{user.email}</p>
                   </div>
+                  {PAGES.map(({ to, label, icon: Icon }) => (
+                    <Link key={to} role="menuitem" to={to} onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-desk lg:hidden">
+                      <Icon size={17} /> {label}
+                    </Link>
+                  ))}
                   <Link role="menuitem" to="/profile" onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-desk">
                     <Settings size={17} /> Account settings
                   </Link>
-                  <Link role="menuitem" to="/pricing" onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-desk md:hidden">
+                  <Link role="menuitem" to="/pricing" onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-desk lg:hidden">
                     <Crown size={17} /> {isPremium ? "Plan and billing" : "Pricing"}
                   </Link>
                   <button role="menuitem" onClick={handleLogout} className="w-full flex items-center gap-2.5 px-4 py-2.5 text-danger hover:bg-desk cursor-pointer">

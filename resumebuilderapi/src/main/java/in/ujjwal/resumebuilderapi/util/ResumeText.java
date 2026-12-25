@@ -31,7 +31,7 @@ public record ResumeText(String full, String work, List<String> skills, int mont
     private static final Pattern LINK = Pattern.compile(
             "(?i)\\b(?:https?://|www\\.)\\S+|\\b[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,}/\\S+");
     private static final Pattern PHONE = Pattern.compile("(?<![\\w.])\\+?\\(?\\d(?:[\\s()-]{0,2}\\d){9,14}(?!\\w)");
-    private static final Pattern OUR_TAGS = Pattern.compile("(?i)</?\\s*(?:resume|job)\\s*>");
+    private static final Pattern OUR_TAGS = Pattern.compile("(?i)</?\\s*(?:resume|job|text|answer)\\s*>");
 
     public static ResumeText of(Resume resume, YearMonth now) {
         String name = resume.getProfileInfo() == null ? "" : clean(resume.getProfileInfo().getFullName());
@@ -89,9 +89,10 @@ public record ResumeText(String full, String work, List<String> skills, int mont
         return OUR_TAGS.matcher(t).replaceAll("");
     }
 
-    private static String redact(String text, String name) {
+    /** The same, and also removes the person's name. */
+    public static String redact(String text, String name) {
         String t = redact(text);
-        if (name.length() < 3) {
+        if (name == null || name.length() < 3) {
             return t;
         }
         return Pattern.compile("(?<!\\p{L})" + Pattern.quote(name) + "(?!\\p{L})",

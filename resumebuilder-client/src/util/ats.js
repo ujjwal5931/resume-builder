@@ -77,6 +77,41 @@ export const keywordMatch = (resume, jobDescription) => {
   return { percent: Math.round((matched.length / keywords.length) * 100), matched, missing };
 };
 
+const MAX_LINE_WORDS = 35;
+
+/** Things worth fixing that don't change the score. */
+export const extraTips = (r = {}) => {
+  const work = filled(r.workExperience);
+  const tips = [];
+
+  for (const w of work) {
+    const job = w.role || w.company || "One of your jobs";
+    if (w.startDate && w.endDate && w.endDate < w.startDate) tips.push(`${job} ends before it starts. Check the dates.`);
+    else if (!w.startDate) tips.push(`${job} has no start date.`);
+  }
+  for (const e of filled(r.education)) {
+    if (e.startDate && e.endDate && e.endDate < e.startDate) {
+      tips.push(`${e.degree || e.institution || "One of your courses"} ends before it starts. Check the dates.`);
+    }
+  }
+
+  const points = [...work, ...filled(r.projects)].flatMap((item) => lines(item.description || ""));
+  const openings = new Map();
+  for (const point of points) {
+    const first = words(point)[0];
+    if (first && ACTION_VERBS.includes(first)) openings.set(first, (openings.get(first) || 0) + 1);
+  }
+  for (const [verb, times] of openings) {
+    if (times >= 3) tips.push(`${times} points start with "${verb}". Use a different verb for some of them.`);
+  }
+
+  const long = points.filter((point) => countWords(point) > MAX_LINE_WORDS).length;
+  if (long > 0) {
+    tips.push(`${long === 1 ? "1 point has" : `${long} points have`} more than ${MAX_LINE_WORDS} words. Split or shorten ${long === 1 ? "it" : "them"}.`);
+  }
+  return tips;
+};
+
 /** Returns { score, checks: [{ id, label, passed, tip, weight }], match } */
 export const analyzeResume = (r = {}, jobDescription = "") => {
   const work = filled(r.workExperience);

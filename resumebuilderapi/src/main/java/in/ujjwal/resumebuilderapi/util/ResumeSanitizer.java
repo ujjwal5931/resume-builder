@@ -144,7 +144,11 @@ public final class ResumeSanitizer {
 
     /** "github.com/me" becomes "https://github.com/me". Anything with another scheme is rejected. */
     public static String url(String value) {
-        String v = text(value, MEDIUM);
+        return url(value, MEDIUM);
+    }
+
+    public static String url(String value, int max) {
+        String v = text(value, max);
         if (v.isEmpty()) return "";
         String lower = v.toLowerCase();
         if (lower.startsWith("https://") || lower.startsWith("http://")) {
