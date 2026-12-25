@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Briefcase, ChevronDown, Crown, FileText, LogOut, Mail, MessagesSquare, Settings } from "lucide-react";
+import { Briefcase, ChevronDown, Crown, FileText, Globe, LogOut, Mail, MessagesSquare, Settings } from "lucide-react";
 import { useAppContext } from "../context/AppContext";
 import { getInitials } from "../util/helper";
 import Logo from "./Logo.jsx";
@@ -26,6 +26,7 @@ const PAGES = [
   { to: "/applications", label: "Applications", short: "Jobs", icon: Briefcase },
   { to: "/cover-letters", label: "Cover letters", short: "Letters", icon: Mail },
   { to: "/interview", label: "Interview", short: "Interview", icon: MessagesSquare },
+  { to: "/portfolio", label: "Portfolio", short: "Portfolio", icon: Globe },
 ];
 
 const navClass = ({ isActive }) =>
@@ -80,7 +81,7 @@ const Navbar = ({ wide = false }) => {
                 <Crown size={14} /> Premium
               </Link>
             ) : (
-              <Link to="/pricing" className="btn btn-highlight btn-sm">
+              <Link to="/pricing" className="btn btn-highlight btn-sm max-[359px]:hidden">
                 <Crown size={15} /> Upgrade
               </Link>
             )}
@@ -94,7 +95,7 @@ const Navbar = ({ wide = false }) => {
                 aria-expanded={menuOpen}
               >
                 <Avatar user={user} />
-                <span className="hidden md:block text-[15px] font-semibold max-w-[140px] truncate">{user.name}</span>
+                <span className="hidden md:block lg:hidden xl:block text-[15px] font-semibold max-w-[140px] truncate">{user.name}</span>
                 <ChevronDown size={16} className="hidden md:block text-pencil" />
               </button>
 

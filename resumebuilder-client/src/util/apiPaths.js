@@ -33,7 +33,9 @@ export const API_PATHS = {
   PUBLIC: {
     HEALTH: "/api/public/health",
     RESUME: (shareId) => `/api/public/resumes/${shareId}`,
+    PORTFOLIO: (address) => `/api/public/portfolios/${encodeURIComponent(address)}`,
   },
+  PORTFOLIO: "/api/portfolio",
   TEMPLATES: {
     GET_ALL: "/api/templates",
   },

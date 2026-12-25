@@ -1,5 +1,6 @@
 package in.ujjwal.resumebuilderapi.service;
 
+import in.ujjwal.resumebuilderapi.document.Portfolio;
 import in.ujjwal.resumebuilderapi.document.Resume;
 import in.ujjwal.resumebuilderapi.document.ResumeVersion;
 import in.ujjwal.resumebuilderapi.document.User;
@@ -228,6 +229,10 @@ public class ResumeService {
         resumeRepository.delete(resume);
         jobMatchRepository.deleteByResumeId(resume.getId());
         versionService.deleteAll(resume.getId());
+        // A public page made from it goes offline and waits for another resume
+        mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(user.getId()).and("resumeId").is(resume.getId())),
+                new Update().set("published", false).unset("resumeId"), Portfolio.class);
         log.info("Deleted resume {}", id);
     }
 

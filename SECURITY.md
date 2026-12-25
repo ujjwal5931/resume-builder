@@ -23,6 +23,7 @@ What protects this app, how it is tested, and what is still up to you before goi
 - A user can only read, change, share or delete their own resumes. Someone else's id returns 404, not 403, so ids can't be probed.
 - Uploads are checked by their real file bytes (PNG, JPEG, WEBP only, 5 MB max), not by the file name.
 - Public share links use a random 12-character id, return no internal ids or user data, are marked `noindex` and `no-store`, and stop working the moment sharing is turned off.
+- Portfolio pages use an address the user picks, so they can be guessed: they are meant to be public. Nothing is reachable until the user publishes. Visitors get the name, headline, summary, skills, projects and profile links only; email, phone and photo are added by the server when the owner ticked them, and jobs, schools, location and ids are never sent. The editor warns when a hidden email or phone number is also typed into the text. Pages are `noindex` and `no-store`, and go offline when turned off or when the resume or account is deleted.
 - Payments: Razorpay's signature is checked with HMAC-SHA256 and a constant-time compare. A bad signature returns 400 and never marks the order paid. An order can't be replayed with a different payment id, and users can't verify another user's order. `RAZORPAY_KEY_SECRET` exists only in `backend.env`.
 - AI tools: nothing is sent until the user ticks a box saying what goes to Groq. The name, contact details, photo, links and company and college names are left out, and emails, phone numbers, links and the name are also removed from the free text. This is pattern matching, so unusual personal details typed into a description can still be sent.
 - The job description is untrusted: the AI gets no tools, cannot change a resume and cannot set the score. Quotes that are not in the resume are thrown away, and its text is shown as plain text. Prompts and answers are never logged. Results are kept for 30 days and go when the resume or account is deleted; the job description itself is not stored.
@@ -39,11 +40,11 @@ What protects this app, how it is tested, and what is still up to you before goi
 
 | Suite | Command | Count |
 |---|---|---|
-| Backend (JUnit + Spring Security Test, embedded MongoDB) | `cd resumebuilderapi && ./mvnw test` | 128 |
-| Frontend (Vitest + Testing Library) | `cd resumebuilder-client && npm test` | 89 |
-| End-to-end (Playwright, real browser against the running app) | start the app, then `cd e2e && npm install && npx playwright install chromium && npm test` | 18 |
+| Backend (JUnit + Spring Security Test, embedded MongoDB) | `cd resumebuilderapi && ./mvnw test` | 133 |
+| Frontend (Vitest + Testing Library) | `cd resumebuilder-client && npm test` | 100 |
+| End-to-end (Playwright, real browser against the running app) | start the app, then `cd e2e && npm install && npx playwright install chromium && npm test` | 19 |
 
-The E2E suite signs up, verifies email, builds a resume, checks a dangerous link is refused, downloads the PDF and checks its links, downloads a Word file, goes through an import, restores an older copy, tracks an application, writes a cover letter, shares and un-shares a public link, tries to open another user's resume, checks the refresh cookie flags, forges a payment signature, triggers the lockout and checks forgot-password doesn't reveal accounts. It deletes every `e2e-…@example.com` user it creates.
+The E2E suite signs up, verifies email, builds a resume, checks a dangerous link is refused, downloads the PDF and checks its links, downloads a Word file, goes through an import, restores an older copy, tracks an application, writes a cover letter, shares and un-shares a public link, publishes a portfolio and turns it off, tries to open another user's resume, checks the refresh cookie flags, forges a payment signature, triggers the lockout and checks forgot-password doesn't reveal accounts. It deletes every `e2e-…@example.com` user it creates.
 
 ## Dependency scan (13 Dec 2026)
 

@@ -33,6 +33,7 @@ resume-builder/
 - **Cover letters:** write one yourself or let the AI make a first draft from your resume and the job, then copy it or download a PDF.
 - **Interview practice (optional AI):** eight questions made from the job and your resume, with feedback on the answers you write.
 - **Sharing:** public read-only link with a view count that can be turned off at any time; PDF download with real, selectable text and working links; Word (.docx) download with a simple one-column layout you can edit; email the PDF from the app.
+- **Portfolio:** one public page per user at `/p/your-name`, filled in from a resume, in three designs that fit phones. Off until it is published; email, phone and photo are hidden unless they are ticked.
 - **Payments:** one-time Premium upgrade through Razorpay Standard Checkout with server-side signature verification.
 
 ## Screenshots
@@ -63,6 +64,7 @@ MongoDB  Cloudinary       Razorpay          SMTP
 | Security | `config/SecurityConfig.java`, `security/JwtUtil.java`, `security/JwtAuthenticationFilter.java`, `security/RateLimiter.java` |
 | Auth | `service/AuthService.java`, `service/RefreshTokenService.java`, `controller/AuthController.java` |
 | Resumes | `service/ResumeService.java`, `util/ResumeSanitizer.java`, `controller/ResumeController.java`, `controller/PublicController.java` |
+| Portfolio | `service/PortfolioService.java`, `dto/PublicPortfolioResponse.java` (what visitors get), `pages/Portfolio.jsx`, `components/PortfolioPage.jsx` (the designs) |
 | Payments | `service/PaymentService.java`, `controller/PaymentController.java` |
 | Frontend state | `context/AppContext.jsx`, `util/axiosConfig.js` (silent refresh, one retry), `util/tokenStore.js` |
 | AI | `service/AiClient.java` (the only class that calls the provider), `service/AiUsageService.java` (daily limits), `service/AiTaskService.java` (runs one task and gives the request back if it fails), `service/JobMatchService.java`, `service/WritingService.java`, `service/InterviewService.java`, `util/JobMatchScorer.java`, `util/ResumeText.java`, `util/NewClaims.java`, `resources/prompts/` |
@@ -102,9 +104,9 @@ In development the frontend calls `/api/...` on its own address and Vite forward
 ## Tests
 
 ```bash
-cd resumebuilderapi && ./mvnw test        # 128 backend tests (embedded MongoDB)
-cd resumebuilder-client && npm test        # 89 frontend tests (Vitest + Testing Library)
-cd e2e && npm install && npx playwright install chromium && npm test   # 18 browser tests, app must be running
+cd resumebuilderapi && ./mvnw test        # 133 backend tests (embedded MongoDB)
+cd resumebuilder-client && npm test        # 100 frontend tests (Vitest + Testing Library)
+cd e2e && npm install && npx playwright install chromium && npm test   # 19 browser tests, app must be running
 ```
 
 See [SECURITY.md](SECURITY.md) for what the tests cover and the dependency scan results.
@@ -128,6 +130,8 @@ See [SECURITY.md](SECURITY.md) for what the tests cover and the dependency scan 
 | PUT | `/api/resumes/{id}/share` | JWT |
 | PUT | `/api/resumes/{id}/upload-images` | JWT |
 | GET | `/api/public/resumes/{shareId}` | public |
+| GET / PUT | `/api/portfolio` | JWT |
+| GET | `/api/public/portfolios/{address}` | public |
 | GET | `/api/templates` | JWT |
 | POST | `/api/payment/create-order`, `/verify` | JWT |
 | GET | `/api/payment/history` | JWT |

@@ -262,6 +262,33 @@ test("public link: works for strangers, hides private data, can be turned off", 
   await stranger.close();
 });
 
+test("portfolio: private until published, hides the phone and email, can be turned off", async ({ page, browser }) => {
+  await uiLogin(page, email);
+  await page.goto("/portfolio");
+  const address = `e2e-${Date.now()}`;
+  await page.getByLabel("Address").fill(address);
+  const stranger = await browser.newContext();
+  const pub = await stranger.newPage();
+  await pub.goto(`/p/${address}`);
+  await expect(pub.getByRole("heading", { name: "This page isn't available" })).toBeVisible();
+
+  await page.getByRole("radio", { name: "Night" }).check({ force: true });
+  await page.getByRole("button", { name: "Publish page" }).click();
+  await expect(page.getByLabel("Your page is live")).toHaveValue(new RegExp(`/p/${address}$`));
+  const answer = pub.waitForResponse((r) => r.url().includes("/api/public/portfolios/"));
+  await pub.reload();
+  const body = await (await answer).json();
+  expect(body.design).toBe("night");
+  expect([body.email, body.phone, body.photo, body.userId, body.resumeId]).toEqual([null, null, null, undefined, undefined]);
+  await expect(pub.getByRole("heading", { level: 1, name: body.fullName })).toBeVisible();
+
+  await page.getByRole("button", { name: "Turn the page off" }).click();
+  await expect(page.getByRole("button", { name: "Publish page" })).toBeVisible();
+  await pub.reload();
+  await expect(pub.getByRole("heading", { name: "This page isn't available" })).toBeVisible();
+  await stranger.close();
+});
+
 test("another user can't open someone else's resume", async ({ page, request }) => {
   const other = await apiUser(request, "intruder");
   const id = resumeUrl.split("/resume/")[1];

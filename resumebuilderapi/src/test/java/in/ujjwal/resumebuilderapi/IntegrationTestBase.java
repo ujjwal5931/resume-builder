@@ -7,6 +7,7 @@ import in.ujjwal.resumebuilderapi.document.AiUsage;
 import in.ujjwal.resumebuilderapi.document.CoverLetter;
 import in.ujjwal.resumebuilderapi.document.InterviewSession;
 import in.ujjwal.resumebuilderapi.document.JobApplication;
+import in.ujjwal.resumebuilderapi.document.Portfolio;
 import in.ujjwal.resumebuilderapi.document.ResumeVersion;
 import in.ujjwal.resumebuilderapi.repository.JobMatchRepository;
 import in.ujjwal.resumebuilderapi.repository.PaymentRepository;
@@ -73,7 +74,7 @@ public abstract class IntegrationTestBase {
         refreshTokenRepository.deleteAll();
         jobMatchRepository.deleteAll();
         for (Class<?> type : List.of(AiUsage.class, ResumeVersion.class, JobApplication.class, CoverLetter.class,
-                InterviewSession.class)) {
+                InterviewSession.class, Portfolio.class)) {
             mongoTemplate.remove(new Query(), type);
         }
         rateLimiter.reset();

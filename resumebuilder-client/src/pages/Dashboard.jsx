@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { ArrowRight, Briefcase, CalendarClock, Copy, Eye, FileText, FileUp, Gauge, Link2, Mail, MessagesSquare, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, Briefcase, CalendarClock, Copy, Eye, FileText, FileUp, Gauge, Globe, Link2, Mail, MessagesSquare, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import Navbar from "../components/Navbar.jsx";
 import ImportResume from "../components/ImportResume.jsx";
 import PageHeader from "../components/PageHeader.jsx";
@@ -28,6 +28,7 @@ const TOOLS = [
   { to: "/applications", icon: Briefcase, title: "Track your jobs", text: "Save adverts, note where you applied, and get a date to follow up." },
   { to: "/cover-letters", icon: Mail, title: "Write a letter", text: "One for each job, from your resume or from a blank page." },
   { to: "/interview", icon: MessagesSquare, title: "Practise questions", text: "See what you could be asked, and get feedback on your answers." },
+  { to: "/portfolio", icon: Globe, title: "Publish a portfolio", text: "One public page with your projects and links, made from your resume." },
 ];
 
 const Stat = ({ icon: Icon, label, value }) => (
@@ -268,7 +269,7 @@ const Dashboard = () => {
         {!loading && (
           <section className="mt-16" aria-labelledby="next">
             <h2 id="next" className="text-[24px] md:text-[28px] font-extrabold">After the <span className="accent font-normal text-[1.1em]">resume</span></h2>
-            <ul className="mt-5 grid gap-3 sm:gap-4 md:grid-cols-3">
+            <ul className="mt-5 grid gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {TOOLS.map(({ to, icon: Icon, title: name, text }) => (
                 <li key={to}>
                   <Link to={to} aria-label={name} className="group panel !rounded-2xl h-full p-5 flex gap-4 hover:border-ink transition-colors">
