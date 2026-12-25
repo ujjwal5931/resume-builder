@@ -1,6 +1,7 @@
 package in.ujjwal.resumebuilderapi.util;
 
 import in.ujjwal.resumebuilderapi.document.Resume;
+import in.ujjwal.resumebuilderapi.exception.BadRequestException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +33,7 @@ public final class ResumeSanitizer {
 
     public static Resume sanitize(Resume in) {
         if (in == null) {
-            throw new RuntimeException("Resume data is missing");
+            throw new BadRequestException("Resume data is missing");
         }
         Resume out = new Resume();
         out.setTitle(requireText(in.getTitle(), "Title"));
@@ -49,11 +50,11 @@ public final class ResumeSanitizer {
         Resume.ContactInfo c = in.getContactInfo() == null ? new Resume.ContactInfo() : in.getContactInfo();
         String email = text(c.getEmail(), SHORT);
         if (!email.isEmpty() && !EMAIL.matcher(email).matches()) {
-            throw new RuntimeException("Contact email is not valid");
+            throw new BadRequestException("Contact email is not valid");
         }
         String phone = text(c.getPhone(), 25);
         if (!PHONE.matcher(phone).matches()) {
-            throw new RuntimeException("Phone number can only contain digits, spaces and + ( ) -");
+            throw new BadRequestException("Phone number can only contain digits, spaces and + ( ) -");
         }
         out.setContactInfo(Resume.ContactInfo.builder()
                 .email(email)
@@ -136,7 +137,7 @@ public final class ResumeSanitizer {
     private static String requireText(String value, String field) {
         String v = text(value, SHORT);
         if (v.isEmpty()) {
-            throw new RuntimeException(field + " is required");
+            throw new BadRequestException(field + " is required");
         }
         return v;
     }
@@ -150,7 +151,7 @@ public final class ResumeSanitizer {
             return v;
         }
         if (HAS_SCHEME.matcher(v).find() && !lower.matches("^[a-z0-9.-]+:\\d+.*")) {
-            throw new RuntimeException("Links must start with http:// or https://");
+            throw new BadRequestException("Links must start with http:// or https://");
         }
         return "https://" + v;
     }
@@ -167,7 +168,7 @@ public final class ResumeSanitizer {
     private static String date(String value) {
         String v = text(value, 10);
         if (v.isEmpty() || v.matches("^\\d{4}(-\\d{2})?$")) return v;
-        throw new RuntimeException("Dates must look like 2024-05");
+        throw new BadRequestException("Dates must look like 2024-05");
     }
 
     private static Integer progress(Integer value) {
@@ -178,7 +179,7 @@ public final class ResumeSanitizer {
     private static <T> List<T> limit(List<T> list) {
         if (list == null) return new ArrayList<>();
         if (list.size() > MAX_ITEMS) {
-            throw new RuntimeException("Too many items in one section (max " + MAX_ITEMS + ")");
+            throw new BadRequestException("Too many items in one section (max " + MAX_ITEMS + ")");
         }
         return list;
     }

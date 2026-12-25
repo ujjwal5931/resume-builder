@@ -1,11 +1,13 @@
 package in.ujjwal.resumebuilderapi.service;
 
+import com.mongodb.client.result.UpdateResult;
 import com.razorpay.Order;
 import com.razorpay.RazorpayClient;
 import com.razorpay.RazorpayException;
 import in.ujjwal.resumebuilderapi.document.Payment;
 import in.ujjwal.resumebuilderapi.document.User;
 import in.ujjwal.resumebuilderapi.dto.VerifyPaymentRequest;
+import in.ujjwal.resumebuilderapi.exception.BadRequestException;
 import in.ujjwal.resumebuilderapi.exception.PaymentGatewayException;
 import in.ujjwal.resumebuilderapi.repository.PaymentRepository;
 import in.ujjwal.resumebuilderapi.repository.UserRepository;
@@ -14,12 +16,17 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,9 +37,14 @@ import java.util.UUID;
 @Slf4j
 public class PaymentService {
 
+    private static final String STATUS_CREATED = "created";
+    private static final String STATUS_PAID = "paid";
+    private static final String UNAVAILABLE = "Payments are not available right now. Please try again later.";
+
     private final PaymentRepository paymentRepository;
     private final UserRepository userRepository;
     private final EmailService emailService;
+    private final MongoTemplate mongoTemplate;
 
     @Value("${razorpay.key-id}")
     private String keyId;
@@ -46,20 +58,22 @@ public class PaymentService {
     // ---------- Step 1: create an order on Razorpay ----------
     public Map<String, Object> createOrder(User user, String planType) {
         if (keyId == null || keyId.isBlank() || keySecret == null || keySecret.isBlank()) {
-            throw new PaymentGatewayException(500, "Razorpay keys are not configured on the server");
+            log.error("Razorpay keys are not configured");
+            throw new PaymentGatewayException(503, UNAVAILABLE);
         }
         // Razorpay's minimum order amount is 100 paise (1 rupee)
         if (premiumAmount < 100) {
-            throw new RuntimeException("Amount must be at least 100 paise");
+            log.error("razorpay.premium-amount must be at least 100 paise");
+            throw new PaymentGatewayException(503, UNAVAILABLE);
         }
         if (!AppConstants.PLAN_PREMIUM.equals(planType)) {
-            throw new RuntimeException("Invalid plan type");
+            throw new BadRequestException("Invalid plan type");
         }
 
         User fresh = userRepository.findById(user.getId())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new BadRequestException("User not found"));
         if (AppConstants.PLAN_PREMIUM.equals(fresh.getSubscriptionPlan())) {
-            throw new RuntimeException("You already have Premium");
+            throw new BadRequestException("You already have Premium");
         }
 
         // Receipt must be <= 40 characters
@@ -76,11 +90,9 @@ public class PaymentService {
             Order order = client.orders.create(orderRequest);
             orderId = order.get("id");
         } catch (RazorpayException e) {
-            String msg = e.getMessage() == null ? "" : e.getMessage();
-            if (msg.toLowerCase().contains("authentication")) {
-                throw new PaymentGatewayException(401, "Razorpay authentication failed. Check RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.");
-            }
-            throw new PaymentGatewayException(500, "Could not create Razorpay order: " + msg);
+            // The reason (for example wrong keys) is for us, not for the customer
+            log.error("Could not create Razorpay order: {}", e.getMessage());
+            throw new PaymentGatewayException(502, UNAVAILABLE);
         }
 
         Payment payment = Payment.builder()
@@ -90,7 +102,7 @@ public class PaymentService {
                 .currency("INR")
                 .planType(planType)
                 .receipt(receipt)
-                .status("created")
+                .status(STATUS_CREATED)
                 .build();
         paymentRepository.save(payment);
         log.info("Razorpay order {} created for {}", orderId, user.getEmail());
@@ -109,10 +121,10 @@ public class PaymentService {
     // ---------- Step 2: verify the signature Razorpay sent back ----------
     public boolean verifyPayment(VerifyPaymentRequest request, User user) {
         Payment payment = paymentRepository.findByRazorpayOrderId(request.getRazorpay_order_id())
-                .orElseThrow(() -> new RuntimeException("Payment order not found"));
+                .orElseThrow(() -> new BadRequestException("Payment order not found"));
 
         if (!payment.getUserId().equals(user.getId())) {
-            throw new RuntimeException("Payment order not found");
+            throw new BadRequestException("Payment order not found");
         }
 
         // signature = HMAC_SHA256(order_id + "|" + payment_id, key_secret)
@@ -122,41 +134,60 @@ public class PaymentService {
                 expected.getBytes(StandardCharsets.UTF_8),
                 request.getRazorpay_signature().getBytes(StandardCharsets.UTF_8));
 
-        // Replay protection: an order that is already paid is never processed twice
-        if ("paid".equals(payment.getStatus())) {
-            return valid && request.getRazorpay_payment_id().equals(payment.getRazorpayPaymentId());
-        }
-
         if (!valid) {
             log.warn("Payment signature mismatch for order {}", request.getRazorpay_order_id());
             return false; // nothing is marked as paid; the user can still retry this order
         }
 
-        payment.setRazorpayPaymentId(request.getRazorpay_payment_id());
-        payment.setRazorpaySignature(request.getRazorpay_signature());
-
-        if (valid) {
-            payment.setStatus("paid");
-            paymentRepository.save(payment);
-
-            User fresh = userRepository.findById(user.getId())
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-            fresh.setSubscriptionPlan(payment.getPlanType());
-            userRepository.save(fresh);
-            log.info("Payment verified. {} upgraded to {}", fresh.getEmail(), payment.getPlanType());
-
-            try {
-                emailService.sendPaymentSuccessEmail(fresh.getEmail(), fresh.getName(),
-                        payment.getRazorpayPaymentId(), payment.getRazorpayOrderId(), payment.getAmount());
-            } catch (Exception e) {
-                log.warn("Payment receipt email not sent: {}", e.getMessage());
+        if (STATUS_PAID.equals(payment.getStatus())) {
+            // An order that is already paid only accepts the payment it was paid with
+            if (!request.getRazorpay_payment_id().equals(payment.getRazorpayPaymentId())) {
+                return false;
             }
-        } else {
-            payment.setStatus("failed");
-            paymentRepository.save(payment);
-            log.warn("Payment signature mismatch for order {}", request.getRazorpay_order_id());
+        } else if (!STATUS_CREATED.equals(payment.getStatus())) {
+            return false; // failed, refunded, ...
         }
-        return valid;
+
+        // Upgrade first, then mark the order as paid. If the server stops in between, sending the same
+        // payment again finishes the job: both steps can safely run twice.
+        upgrade(payment);
+        if (markPaid(payment, request)) {
+            sendReceipt(payment, request.getRazorpay_payment_id());
+        }
+        return true;
+    }
+
+    private void upgrade(Payment payment) {
+        UpdateResult result = mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(payment.getUserId())),
+                new Update().set("subscriptionPlan", payment.getPlanType()).set("updatedAt", Instant.now()),
+                User.class);
+        if (result.getMatchedCount() == 0) {
+            throw new BadRequestException("User not found");
+        }
+    }
+
+    /** True only for the call that changed the order from "created" to "paid". */
+    private boolean markPaid(Payment payment, VerifyPaymentRequest request) {
+        UpdateResult result = mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(payment.getId()).and("status").is(STATUS_CREATED)),
+                new Update().set("status", STATUS_PAID)
+                        .set("razorpayPaymentId", request.getRazorpay_payment_id())
+                        .set("razorpaySignature", request.getRazorpay_signature())
+                        .set("updatedAt", Instant.now()),
+                Payment.class);
+        return result.getModifiedCount() == 1;
+    }
+
+    private void sendReceipt(Payment payment, String paymentId) {
+        log.info("Payment verified. User {} upgraded to {}", payment.getUserId(), payment.getPlanType());
+        try {
+            User user = userRepository.findById(payment.getUserId()).orElseThrow();
+            emailService.sendPaymentSuccessEmail(user.getEmail(), user.getName(),
+                    paymentId, payment.getRazorpayOrderId(), payment.getAmount());
+        } catch (Exception e) {
+            log.warn("Payment receipt email not sent: {}", e.getMessage());
+        }
     }
 
     public List<Payment> getPaymentHistory(User user) {
@@ -165,9 +196,9 @@ public class PaymentService {
 
     public Payment getPaymentByOrderId(String orderId, User user) {
         Payment payment = paymentRepository.findByRazorpayOrderId(orderId)
-                .orElseThrow(() -> new RuntimeException("Payment not found"));
+                .orElseThrow(() -> new BadRequestException("Payment not found"));
         if (!payment.getUserId().equals(user.getId())) {
-            throw new RuntimeException("Payment not found");
+            throw new BadRequestException("Payment not found");
         }
         return payment;
     }
@@ -185,7 +216,7 @@ public class PaymentService {
             }
             return hex.toString();
         } catch (Exception e) {
-            throw new RuntimeException("Could not verify signature: " + e.getMessage());
+            throw new IllegalStateException("Could not verify signature", e);
         }
     }
 }

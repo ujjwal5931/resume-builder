@@ -1,6 +1,7 @@
 package in.ujjwal.resumebuilderapi.controller;
 
 import in.ujjwal.resumebuilderapi.document.User;
+import in.ujjwal.resumebuilderapi.exception.BadRequestException;
 import in.ujjwal.resumebuilderapi.service.EmailService;
 import in.ujjwal.resumebuilderapi.security.RateLimiter;
 import lombok.RequiredArgsConstructor;
@@ -31,19 +32,19 @@ public class EmailController {
 
         rateLimiter.check("send-resume:" + user.getId(), 10, 3600);
         if (pdfFile.getSize() > 10L * 1024 * 1024) {
-            throw new RuntimeException("PDF is too large");
+            throw new BadRequestException("PDF is too large");
         }
         if (subject == null || subject.isBlank() || subject.length() > 150) {
-            throw new RuntimeException("Subject must be 1-150 characters");
+            throw new BadRequestException("Subject must be 1-150 characters");
         }
         if (message != null && message.length() > 3000) {
-            throw new RuntimeException("Message is too long");
+            throw new BadRequestException("Message is too long");
         }
         if (pdfFile.isEmpty()) {
-            throw new RuntimeException("PDF file is missing");
+            throw new BadRequestException("PDF file is missing");
         }
         if (recipientEmail == null || !recipientEmail.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
-            throw new RuntimeException("Please enter a valid recipient email");
+            throw new BadRequestException("Please enter a valid recipient email");
         }
 
         String body = (message == null || message.isBlank())
@@ -52,7 +53,7 @@ public class EmailController {
 
         byte[] pdf = pdfFile.getBytes();
         if (pdf.length < 5 || pdf[0] != '%' || pdf[1] != 'P' || pdf[2] != 'D' || pdf[3] != 'F') {
-            throw new RuntimeException("Only PDF files can be sent");
+            throw new BadRequestException("Only PDF files can be sent");
         }
         String fileName = (pdfFile.getOriginalFilename() == null ? "resume" : pdfFile.getOriginalFilename())
                 .replaceAll("[^A-Za-z0-9 ._-]", "_");

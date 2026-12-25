@@ -1,5 +1,6 @@
 package in.ujjwal.resumebuilderapi.service;
 
+import in.ujjwal.resumebuilderapi.exception.ServiceUnavailableException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
@@ -47,10 +48,10 @@ public class BrevoApiClient {
                     .toBodilessEntity();
         } catch (RestClientResponseException e) {
             log.error("Brevo API refused the email: {} {}", e.getStatusCode(), e.getResponseBodyAsString());
-            throw new RuntimeException("Failed to send email (Brevo said " + e.getStatusCode().value() + ")");
+            throw new ServiceUnavailableException("The email could not be sent. Please try again later.");
         } catch (RestClientException e) {
             log.error("Could not reach the Brevo API: {}", e.getMessage());
-            throw new RuntimeException("Failed to send email: the email service could not be reached");
+            throw new ServiceUnavailableException("The email could not be sent. Please try again later.");
         }
     }
 }

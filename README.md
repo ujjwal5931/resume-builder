@@ -25,7 +25,7 @@ resume-builder/
 - **Editor:** 8 short sections with autosave, a live preview that stays in view, a collapsible editor (Cmd/Ctrl + \\), fit-width and whole-page zoom, and a separate Edit / Preview view on phones.
 - **Design:** 5 layouts (Classic and Sidebar free; Modern, Minimal and Executive with Premium), 6 colour palettes, 3 fonts, 3 spacing options, and drag-free section reordering.
 - **ATS check:** a score out of 100 with plain-language tips, plus keyword match against a pasted job description.
-- **Sharing:** public read-only link with a view count that can be turned off at any time; PDF download with working links; email the PDF from the app.
+- **Sharing:** public read-only link with a view count that can be turned off at any time; PDF download with real, selectable text and working links; email the PDF from the app.
 - **Payments:** one-time Premium upgrade through Razorpay Standard Checkout with server-side signature verification.
 
 ## Screenshots
@@ -92,9 +92,9 @@ In development the frontend calls `/api/...` on its own address and Vite forward
 ## Tests
 
 ```bash
-cd resumebuilderapi && ./mvnw test        # 64 backend tests (embedded MongoDB)
-cd resumebuilder-client && npm test        # 38 frontend tests (Vitest + Testing Library)
-cd e2e && npm install && npx playwright install chromium && npm test   # 11 browser tests, app must be running
+cd resumebuilderapi && ./mvnw test        # 72 backend tests (embedded MongoDB)
+cd resumebuilder-client && npm test        # 53 frontend tests (Vitest + Testing Library)
+cd e2e && npm install && npx playwright install chromium && npm test   # 12 browser tests, app must be running
 ```
 
 See [SECURITY.md](SECURITY.md) for what the tests cover and the dependency scan results.
