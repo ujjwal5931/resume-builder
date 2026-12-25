@@ -28,27 +28,48 @@ public class RefreshTokenService {
 
     public static final long REUSE_GRACE_SECONDS = 30;
 
+    /** The browser renews an active login every 5 minutes, so the server waits that much longer. */
+    public static final int RENEW_MINUTES = 5;
+
     private final RefreshTokenRepository repository;
 
     @Value("${jwt.refresh-expiration-days:7}")
     private long refreshDays;
 
-    public Duration lifetime() {
-        return Duration.ofDays(refreshDays);
+    @Value("${jwt.idle-timeout-minutes:30}")
+    private int idleMinutes;
+
+    /** How long a login lasts when nobody uses it. */
+    public Duration lifetime(boolean remember) {
+        return remember ? Duration.ofDays(refreshDays) : Duration.ofMinutes(idleMinutes + RENEW_MINUTES);
+    }
+
+    /** What the browser is told: minutes without activity before logging out, or null to stay logged in. */
+    public Integer idleTimeout(boolean remember) {
+        return remember ? null : idleMinutes;
+    }
+
+    /** Did the owner of this session tick "Keep me logged in"? */
+    public boolean isRemembered(String rawToken) {
+        if (rawToken == null || rawToken.isBlank()) {
+            return false;
+        }
+        return repository.findByTokenHash(TokenUtil.sha256(rawToken)).map(RefreshToken::isRemember).orElse(false);
     }
 
     /** Creates a new session and returns the RAW token (to put in the cookie). */
-    public String create(String userId) {
+    public String create(String userId, boolean remember) {
         String raw = TokenUtil.randomToken();
         repository.save(RefreshToken.builder()
                 .userId(userId)
                 .tokenHash(TokenUtil.sha256(raw))
-                .expiresAt(Instant.now().plus(lifetime()))
+                .remember(remember)
+                .expiresAt(Instant.now().plus(lifetime(remember)))
                 .build());
         return raw;
     }
 
-    public record Rotation(String userId, String newRawToken) {
+    public record Rotation(String userId, String newRawToken, boolean remember) {
     }
 
     /** Validates the raw token, revokes it and issues a new one. */
@@ -63,7 +84,7 @@ public class RefreshTokenService {
             boolean justRotated = !token.isHardRevoked() && token.getRevokedAt() != null
                     && token.getRevokedAt().isAfter(Instant.now().minusSeconds(REUSE_GRACE_SECONDS));
             if (justRotated) {
-                return new Rotation(token.getUserId(), create(token.getUserId())); // parallel tabs
+                return renew(token); // parallel tabs
             }
             log.warn("Refresh token reuse detected for user {} - revoking all sessions", token.getUserId());
             revokeAll(token.getUserId());
@@ -76,7 +97,12 @@ public class RefreshTokenService {
         token.setRevoked(true);
         token.setRevokedAt(Instant.now());
         repository.save(token);
-        return new Rotation(token.getUserId(), create(token.getUserId()));
+        return renew(token);
+    }
+
+    private Rotation renew(RefreshToken token) {
+        String raw = create(token.getUserId(), token.isRemember());
+        return new Rotation(token.getUserId(), raw, token.isRemember());
     }
 
     /** Log out this one session. */

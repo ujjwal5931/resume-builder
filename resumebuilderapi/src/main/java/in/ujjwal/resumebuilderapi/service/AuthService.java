@@ -56,7 +56,7 @@ public class AuthService {
     }
 
     /** What the controller needs after a successful login: JSON body + refresh token for the cookie. */
-    public record Session(AuthResponse body, String refreshToken) {
+    public record Session(AuthResponse body, String refreshToken, boolean remember) {
     }
 
     // ---------------- Register ----------------
@@ -150,7 +150,7 @@ public class AuthService {
         user.setLockUntil(null);
         userRepository.save(user);
         log.info("User logged in: {}", email);
-        return newSession(user);
+        return newSession(user, request.isRemember());
     }
 
     // ---------------- Refresh / logout ----------------
@@ -161,7 +161,7 @@ public class AuthService {
         if (!Boolean.TRUE.equals(user.getEmailVerified())) {
             throw new UnauthorizedException("Session expired. Please log in again.");
         }
-        return new Session(toResponse(user, jwtUtil.generateAccessToken(user)), rotation.newRawToken());
+        return session(user, rotation.newRawToken(), rotation.remember());
     }
 
     public void logout(String refreshToken) {
@@ -238,7 +238,7 @@ public class AuthService {
     }
 
     // ---------------- Change password (logged in) ----------------
-    public Session changePassword(User current, String currentPassword, String newPassword) {
+    public Session changePassword(User current, String currentPassword, String newPassword, String refreshToken) {
         User user = getUser(current.getId());
         if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
             throw new BadRequestException("Current password is incorrect");
@@ -246,12 +246,13 @@ public class AuthService {
         if (passwordEncoder.matches(newPassword, user.getPassword())) {
             throw new BadRequestException("New password must be different from the current one");
         }
+        boolean remember = refreshTokenService.isRemembered(refreshToken);
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setTokenVersion(user.safeTokenVersion() + 1);
         userRepository.save(user);
         refreshTokenService.revokeAll(user.getId());
         notifyPasswordChanged(user);
-        return newSession(user); // keep THIS device logged in, all others are signed out
+        return newSession(user, remember); // keep THIS device logged in, all others are signed out
     }
 
     // ---------------- Delete account ----------------
@@ -282,9 +283,14 @@ public class AuthService {
     }
 
     // ---------------- helpers ----------------
-    private Session newSession(User user) {
-        String refresh = refreshTokenService.create(user.getId());
-        return new Session(toResponse(user, jwtUtil.generateAccessToken(user)), refresh);
+    private Session newSession(User user, boolean remember) {
+        return session(user, refreshTokenService.create(user.getId(), remember), remember);
+    }
+
+    private Session session(User user, String refreshToken, boolean remember) {
+        AuthResponse body = toResponse(user, jwtUtil.generateAccessToken(user));
+        body.setIdleTimeoutMinutes(refreshTokenService.idleTimeout(remember));
+        return new Session(body, refreshToken, remember);
     }
 
     private User getUser(String id) {

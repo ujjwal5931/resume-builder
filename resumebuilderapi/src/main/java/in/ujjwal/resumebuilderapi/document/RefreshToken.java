@@ -45,6 +45,10 @@ public class RefreshToken {
     @Builder.Default
     private boolean hardRevoked = false;
 
+    /** The user ticked "Keep me logged in". false for logins made before this choice existed. */
+    @Builder.Default
+    private boolean remember = false;
+
     @CreatedDate
     private Instant createdAt;
 }

@@ -9,6 +9,12 @@ const AUTOSAVE_MS = 1200;
 // Saves that are still running after their editor was closed: resumeId -> promise
 const pendingSaves = new Map();
 
+// The editor that is open right now: a function that saves what is left
+const openEditors = new Set();
+
+/** Saves unsaved edits before an automatic logout. */
+export const saveOpenEditors = () => Promise.all([...openEditors].map((save) => save()));
+
 /** Resolves when saves started by a closed editor are done, so nobody loads an old copy. */
 export const waitForPendingSaves = (resumeId) =>
   Promise.all(resumeId ? [pendingSaves.get(resumeId)] : [...pendingSaves.values()]);
@@ -90,8 +96,10 @@ export const useAutosave = (resumeId) => {
   // Leaving the editor (another page of the app): save what is left straight away
   useEffect(() => {
     open.current = true;
+    openEditors.add(saveNow);
     return () => {
       open.current = false;
+      openEditors.delete(saveNow);
       if (!isDirty()) {
         clearTimeout(timer.current);
         return;

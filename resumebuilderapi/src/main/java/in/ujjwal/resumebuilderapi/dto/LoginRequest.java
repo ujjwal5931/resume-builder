@@ -18,4 +18,7 @@ public class LoginRequest {
     @NotBlank(message = "Password is required")
     @jakarta.validation.constraints.Size(max = 128)
     private String password;
+
+    /** "Keep me logged in". When it is missing or false, the login ends after a while without activity. */
+    private boolean remember;
 }
