@@ -25,6 +25,7 @@ resume-builder/
 - **Editor:** 8 short sections with autosave, a live preview that stays in view, a collapsible editor (Cmd/Ctrl + \\), fit-width and whole-page zoom, and a separate Edit / Preview view on phones.
 - **Design:** 5 layouts (Classic and Sidebar free; Modern, Minimal and Executive with Premium), 6 colour palettes, 3 fonts, 3 spacing options, and drag-free section reordering.
 - **ATS check:** a score out of 100 with plain-language tips, plus keyword match against a pasted job description.
+- **AI job match (optional):** reads a job description, looks for each requirement in the resume and shows the line that proves it. The AI only lists and quotes; the server checks every quote and calculates the score. Shown only when `GROQ_API_KEY` is set.
 - **Sharing:** public read-only link with a view count that can be turned off at any time; PDF download with real, selectable text and working links; email the PDF from the app.
 - **Payments:** one-time Premium upgrade through Razorpay Standard Checkout with server-side signature verification.
 
@@ -58,6 +59,7 @@ MongoDB  Cloudinary       Razorpay          SMTP
 | Resumes | `service/ResumeService.java`, `util/ResumeSanitizer.java`, `controller/ResumeController.java`, `controller/PublicController.java` |
 | Payments | `service/PaymentService.java`, `controller/PaymentController.java` |
 | Frontend state | `context/AppContext.jsx`, `util/axiosConfig.js` (silent refresh, one retry), `util/tokenStore.js` |
+| AI | `service/AiClient.java` (the only class that calls the provider), `service/AiUsageService.java` (daily limits), `service/JobMatchService.java`, `util/JobMatchScorer.java`, `util/ResumeText.java`, `resources/prompts/` |
 | Editor | `pages/EditResume.jsx`, `pages/editor/*`, `components/ResumeTemplates/*` |
 | ATS scoring | `util/ats.js` |
 
@@ -73,6 +75,7 @@ You need **JDK 21+**, **Node.js 20+** and **MongoDB** (local, or a free Atlas cl
 | Cloudinary | Profile photos | cloud name, API key, API secret |
 | Brevo (or Gmail) | Emails | SMTP login and key for local use, an API key (`xkeysib-…`) for hosting, and a verified sender address |
 | Razorpay | Premium upgrade | Test Mode key id (`rzp_test_…`) and secret |
+| Groq (optional) | AI job match | API key from console.groq.com/keys, as `GROQ_API_KEY` |
 
 **2. Backend settings.** Copy `resumebuilderapi/backend.env.example` to `resumebuilderapi/backend.env` and fill it in. `JWT_SECRET` must be at least 32 characters.
 
@@ -92,9 +95,9 @@ In development the frontend calls `/api/...` on its own address and Vite forward
 ## Tests
 
 ```bash
-cd resumebuilderapi && ./mvnw test        # 77 backend tests (embedded MongoDB)
-cd resumebuilder-client && npm test        # 61 frontend tests (Vitest + Testing Library)
-cd e2e && npm install && npx playwright install chromium && npm test   # 13 browser tests, app must be running
+cd resumebuilderapi && ./mvnw test        # 101 backend tests (embedded MongoDB)
+cd resumebuilder-client && npm test        # 68 frontend tests (Vitest + Testing Library)
+cd e2e && npm install && npx playwright install chromium && npm test   # 14 browser tests, app must be running
 ```
 
 See [SECURITY.md](SECURITY.md) for what the tests cover and the dependency scan results.
@@ -121,8 +124,10 @@ See [SECURITY.md](SECURITY.md) for what the tests cover and the dependency scan 
 | POST | `/api/payment/create-order`, `/verify` | JWT |
 | GET | `/api/payment/history` | JWT |
 | POST | `/api/email/send-resume` | JWT |
+| GET | `/api/ai/allowance` | JWT |
+| POST | `/api/ai/job-match` | JWT |
 
-Errors always come back as `{ "message": "..." }` with a matching status code (400, 401, 404, 413, 423, 429, 500).
+Errors always come back as `{ "message": "..." }` with a matching status code (400, 401, 404, 413, 423, 429, 500, 503).
 
 ## Common problems
 
@@ -130,6 +135,8 @@ Errors always come back as `{ "message": "..." }` with a matching status code (4
 |---|---|
 | Emails hang or never arrive on Render | Render's free plan blocks SMTP ports. Set `BREVO_API_KEY` so emails go through Brevo's web API instead. |
 | No verification email | Check the API log. With Brevo, `MAIL_FROM` must be a verified sender and your IP may need to be authorised. With Gmail, use an App Password. |
+| The AI job match is not shown | `GROQ_API_KEY` is missing on the backend, or `AI_ENABLED=false`. |
+| "The AI is busy" or "reached its limit" | The provider's own limit. Groq's free plan allows about one match a minute. Site limits: `AI_DAILY_LIMIT_BASIC` (3), `AI_DAILY_LIMIT_PREMIUM` (10), `AI_DAILY_LIMIT_SITE` (30) a day. |
 | Photo upload fails | The Cloudinary values in `backend.env` are missing or wrong. |
 | Razorpay "Authentication failed" | The key id and secret don't belong together, or were regenerated. Update both. |
 | API won't start | `JWT_SECRET` is missing or shorter than 32 characters. |

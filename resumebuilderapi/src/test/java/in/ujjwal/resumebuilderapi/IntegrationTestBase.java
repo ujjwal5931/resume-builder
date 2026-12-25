@@ -3,11 +3,14 @@ package in.ujjwal.resumebuilderapi;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import in.ujjwal.resumebuilderapi.document.User;
+import in.ujjwal.resumebuilderapi.document.AiUsage;
+import in.ujjwal.resumebuilderapi.repository.JobMatchRepository;
 import in.ujjwal.resumebuilderapi.repository.PaymentRepository;
 import in.ujjwal.resumebuilderapi.repository.RefreshTokenRepository;
 import in.ujjwal.resumebuilderapi.repository.ResumeRepository;
 import in.ujjwal.resumebuilderapi.repository.UserRepository;
 import in.ujjwal.resumebuilderapi.security.RateLimiter;
+import in.ujjwal.resumebuilderapi.service.AiClient;
 import in.ujjwal.resumebuilderapi.service.EmailService;
 import in.ujjwal.resumebuilderapi.service.TemplatesService;
 import jakarta.servlet.http.Cookie;
@@ -15,6 +18,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -30,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Starts the whole app (real security filters, real controllers, real embedded MongoDB).
- * Only the email sender is mocked, so no real emails go out.
+ * Only the email sender and the AI are mocked, so nothing is really sent.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -45,9 +50,12 @@ public abstract class IntegrationTestBase {
     @Autowired protected ResumeRepository resumeRepository;
     @Autowired protected PaymentRepository paymentRepository;
     @Autowired protected RefreshTokenRepository refreshTokenRepository;
+    @Autowired protected JobMatchRepository jobMatchRepository;
+    @Autowired protected MongoTemplate mongoTemplate;
     @Autowired protected RateLimiter rateLimiter;
 
     @MockitoBean protected EmailService emailService;
+    @MockitoBean protected AiClient aiClient;
     // Keep every mock and spy here: a test class with its own would start a second app and a second
     // MongoDB on the same port
     @MockitoSpyBean protected TemplatesService templatesService;
@@ -58,6 +66,8 @@ public abstract class IntegrationTestBase {
         resumeRepository.deleteAll();
         paymentRepository.deleteAll();
         refreshTokenRepository.deleteAll();
+        jobMatchRepository.deleteAll();
+        mongoTemplate.remove(new Query(), AiUsage.class);
         rateLimiter.reset();
         when(emailService.isConfigured()).thenReturn(true);
     }

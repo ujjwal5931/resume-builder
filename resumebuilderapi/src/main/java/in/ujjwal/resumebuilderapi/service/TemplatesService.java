@@ -17,8 +17,7 @@ public class TemplatesService {
     private final UserRepository userRepository;
 
     public List<String> getAllowedTemplates(User user) {
-        String plan = currentPlan(user);
-        if (AppConstants.PLAN_PREMIUM.equals(plan)) {
+        if (isPremium(user)) {
             return AppConstants.ALL_TEMPLATES;
         }
         return AppConstants.BASIC_TEMPLATES;
@@ -32,6 +31,10 @@ public class TemplatesService {
         result.put("subscriptionPlan", plan);
         result.put("isPremium", AppConstants.PLAN_PREMIUM.equals(plan));
         return result;
+    }
+
+    public boolean isPremium(User user) {
+        return AppConstants.PLAN_PREMIUM.equals(currentPlan(user));
     }
 
     private String currentPlan(User user) {

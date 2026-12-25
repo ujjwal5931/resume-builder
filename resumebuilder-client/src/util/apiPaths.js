@@ -39,6 +39,10 @@ export const API_PATHS = {
     VERIFY: "/api/payment/verify",
     HISTORY: "/api/payment/history",
   },
+  AI: {
+    ALLOWANCE: "/api/ai/allowance",
+    JOB_MATCH: "/api/ai/job-match",
+  },
   EMAIL: {
     SEND_RESUME: "/api/email/send-resume",
   },
