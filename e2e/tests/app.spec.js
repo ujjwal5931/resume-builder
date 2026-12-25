@@ -35,7 +35,7 @@ test("verification link works once, then login reaches the dashboard", async ({ 
   await expect(page.getByRole("heading", { name: "Link didn't work" })).toBeVisible();
 
   await uiLogin(page, email);
-  await expect(page.getByRole("heading", { name: "Ujjwal's resumes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hi Ujjwal, your resumes." })).toBeVisible();
 });
 
 test("build a resume: autosave, link safety, labelled links, ATS check and design", async ({ page }) => {
@@ -51,7 +51,7 @@ test("build a resume: autosave, link safety, labelled links, ATS check and desig
   await expect(page.getByText(/^Saved/)).toBeVisible({ timeout: 15000 });
 
   // a dangerous link is refused by the server and the user is told why
-  await page.getByRole("button", { name: "2. Contact" }).click();
+  await page.getByRole("button", { name: "2 Contact" }).click();
   await page.getByLabel("GitHub").fill("javascript:alert(1)");
   await expect(page.getByText("Links must start with http:// or https://")).toBeVisible({ timeout: 15000 });
   await page.getByLabel("GitHub").fill("github.com/e2e-user");
@@ -91,6 +91,18 @@ test("download a PDF with clickable links", async ({ page }) => {
   const pdf = readFileSync(path);
   expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
   expect(pdf.toString("latin1")).toContain("https://github.com/e2e-user");
+  // the PDF holds real text (written as UTF-16 hex), not only a picture of it
+  const hex = [..."Java Developer"].map((c) => c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")).join("");
+  expect(pdf.toString("latin1")).toContain(hex);
+});
+
+test("the last edit is kept when leaving the editor straight after typing", async ({ page }) => {
+  await uiLogin(page, email);
+  await page.goto(resumeUrl);
+  await page.getByLabel("Resume name").fill("Renamed at the last second");
+  await page.getByRole("link", { name: "Back to resumes" }).click();
+  await page.waitForURL("**/dashboard");
+  await expect(page.getByRole("link", { name: "Open Renamed at the last second" })).toBeVisible();
 });
 
 test("public link: works for strangers, hides private data, can be turned off", async ({ page, browser }) => {
@@ -133,7 +145,7 @@ test("another user can't open someone else's resume", async ({ page, request }) 
 test("session survives a reload, logout really ends it", async ({ page }) => {
   await uiLogin(page, email);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Ujjwal's resumes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hi Ujjwal, your resumes." })).toBeVisible();
 
   const cookies = await page.context().cookies();
   const refresh = cookies.find((c) => c.name === "rb_refresh");
@@ -221,7 +233,7 @@ test("editor: preview stays in view and the editor can be hidden", async ({ page
   await page.getByLabel("Name").fill("Layout check");
   await page.getByRole("button", { name: "Create resume" }).click();
   await page.waitForURL("**/resume/**");
-  await page.getByRole("button", { name: "8. Languages and interests" }).click();
+  await page.getByRole("button", { name: "8 Languages and interests" }).click();
   const sheet = page.locator(".sheet").first();
   const before = await sheet.boundingBox();
   await page.mouse.move(200, 600);

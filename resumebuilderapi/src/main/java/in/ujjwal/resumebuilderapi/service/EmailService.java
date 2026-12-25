@@ -1,5 +1,6 @@
 package in.ujjwal.resumebuilderapi.service;
 
+import in.ujjwal.resumebuilderapi.exception.ServiceUnavailableException;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
@@ -126,7 +127,7 @@ public class EmailService {
             log.info("Email sent to {} with subject '{}'", to, subject);
         } catch (MessagingException | MailException e) {
             log.error("Failed to send email to {}: {}", to, e.getMessage());
-            throw new RuntimeException("Failed to send email: " + e.getMessage());
+            throw new ServiceUnavailableException("The email could not be sent. Please try again later.");
         }
     }
 
@@ -155,7 +156,7 @@ public class EmailService {
             log.info("Email with attachment sent to {}", to);
         } catch (MessagingException | MailException e) {
             log.error("Failed to send email with attachment to {}: {}", to, e.getMessage());
-            throw new RuntimeException("Failed to send email: " + e.getMessage());
+            throw new ServiceUnavailableException("The email could not be sent. Please try again later.");
         }
     }
 
@@ -177,7 +178,8 @@ public class EmailService {
                 sender.put("name", from.getPersonal());
             }
         } catch (AddressException e) {
-            throw new RuntimeException("MAIL_FROM is not a valid email address");
+            log.error("MAIL_FROM is not a valid email address");
+            throw new ServiceUnavailableException("Email is not set up on the server");
         }
 
         Map<String, Object> payload = new HashMap<>();
@@ -199,7 +201,8 @@ public class EmailService {
 
     private void checkConfigured() {
         if (!isConfigured()) {
-            throw new RuntimeException("Email is not set up on the server (add BREVO_API_KEY, or MAIL_USERNAME / MAIL_PASSWORD)");
+            log.error("Email is not set up: add BREVO_API_KEY, or MAIL_USERNAME / MAIL_PASSWORD");
+            throw new ServiceUnavailableException("Email is not set up on the server");
         }
     }
 

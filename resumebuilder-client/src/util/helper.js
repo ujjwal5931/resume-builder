@@ -1,5 +1,6 @@
 import html2canvas from "html2canvas-pro";
 import { jsPDF } from "jspdf";
+import { addLinks, addTextLayer, collectTextLines, drawPage, planPages } from "./resumePdf";
 
 export const validateEmail = (email) => {
   const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -53,51 +54,28 @@ export const dataURLtoFile = (dataUrl, fileName) => {
   return new File([bytes], fileName, { type: mime });
 };
 
-// Client-side PDF: draw the resume onto a canvas, then slice it into A4 pages
-export const generatePdfBlob = async (element) => {
-  const canvas = await html2canvas(element, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
-  const imgData = canvas.toDataURL("image/jpeg", 0.95);
+const PAGE_MARGIN_MM = 10; // space around a page break when the resume needs more than one page
 
+// Client-side PDF: draw the resume onto a canvas, cut it into A4 pages between two lines,
+// then add the real text (invisible) and the links on top.
+export const generatePdfBlob = async (element) => {
   const pdf = new jsPDF("p", "mm", "a4");
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
-  const imgHeight = (canvas.height * pageWidth) / canvas.width;
+  const mmPerPx = pageWidth / element.getBoundingClientRect().width;
 
-  let heightLeft = imgHeight;
-  let position = 0;
-  pdf.addImage(imgData, "JPEG", 0, position, pageWidth, imgHeight);
-  heightLeft -= pageHeight;
+  await document.fonts?.ready; // measure the text with the same fonts as the picture
+  const lines = collectTextLines(element);
+  const pages = planPages(element, lines, pageHeight / mmPerPx, PAGE_MARGIN_MM / mmPerPx);
 
-  while (heightLeft > 0) {
-    position = heightLeft - imgHeight;
-    pdf.addPage();
-    pdf.addImage(imgData, "JPEG", 0, position, pageWidth, imgHeight);
-    heightLeft -= pageHeight;
-  }
+  const canvas = await html2canvas(element, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+  pages.forEach((page, i) => {
+    if (i > 0) pdf.addPage();
+    const image = drawPage(canvas, page, pageHeight / mmPerPx, 2).toDataURL("image/jpeg", 0.95);
+    pdf.addImage(image, "JPEG", 0, 0, pageWidth, pageHeight);
+  });
 
-  addPdfLinks(pdf, element, pageWidth, pageHeight);
+  addTextLayer(pdf, lines, pages, mmPerPx);
+  addLinks(pdf, element, pages, mmPerPx);
   return pdf.output("blob");
-};
-
-// The PDF is a picture of the resume, so links are not clickable by default.
-// Here we put an invisible clickable box over every <a> in the resume.
-const addPdfLinks = (pdf, element, pageWidth, pageHeight) => {
-  const box = element.getBoundingClientRect();
-  const mmPerPx = pageWidth / box.width;
-  const anchors = element.querySelectorAll("a[href]");
-  let i = 0;
-  while (i < anchors.length) {
-    const a = anchors[i];
-    const r = a.getBoundingClientRect();
-    const x = (r.left - box.left) * mmPerPx;
-    const y = (r.top - box.top) * mmPerPx;
-    const w = r.width * mmPerPx;
-    const h = r.height * mmPerPx;
-    const pageIndex = Math.floor(y / pageHeight);
-    if (w > 0 && h > 0 && pageIndex < pdf.getNumberOfPages()) {
-      pdf.setPage(pageIndex + 1);
-      pdf.link(x, y - pageIndex * pageHeight, w, h, { url: a.getAttribute("href") });
-    }
-    i++;
-  }
 };

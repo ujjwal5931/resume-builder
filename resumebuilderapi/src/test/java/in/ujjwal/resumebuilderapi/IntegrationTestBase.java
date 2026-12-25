@@ -9,6 +9,7 @@ import in.ujjwal.resumebuilderapi.repository.ResumeRepository;
 import in.ujjwal.resumebuilderapi.repository.UserRepository;
 import in.ujjwal.resumebuilderapi.security.RateLimiter;
 import in.ujjwal.resumebuilderapi.service.EmailService;
+import in.ujjwal.resumebuilderapi.service.TemplatesService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -46,6 +48,9 @@ public abstract class IntegrationTestBase {
     @Autowired protected RateLimiter rateLimiter;
 
     @MockitoBean protected EmailService emailService;
+    // Keep every mock and spy here: a test class with its own would start a second app and a second
+    // MongoDB on the same port
+    @MockitoSpyBean protected TemplatesService templatesService;
 
     @BeforeEach
     void cleanDatabase() {

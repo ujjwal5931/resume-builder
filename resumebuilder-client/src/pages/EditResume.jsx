@@ -20,6 +20,7 @@ import { API_PATHS } from "../util/apiPaths";
 import { generatePdfBlob, getErrorMessage } from "../util/helper";
 import { analyzeResume } from "../util/ats";
 import { timeAgo } from "../util/time";
+import { useAutosave, waitForPendingSaves } from "../util/useAutosave";
 
 const STEPS = [
   { id: "profile", label: "About you" },
@@ -32,7 +33,6 @@ const STEPS = [
   { id: "extras", label: "Languages and interests" },
 ];
 
-const AUTOSAVE_MS = 1200;
 const PAGE_RATIO = 1131 / 800; // A4 height / width
 const EDITOR_PREF = "rb-editor-open";
 
@@ -51,7 +51,7 @@ const EditResume = () => {
   const previewRef = useRef(null);
   const fullResumeRef = useRef(null);
 
-  const [resume, setResume] = useState(null);
+  const { resume, saveState, load, change, patch, saveNow } = useAutosave(resumeId);
   const [step, setStep] = useState(0);
   const [tab, setTab] = useState("preview");
   const [previewBox, setPreviewBox] = useState({ width: 600, height: 800 });
@@ -60,10 +60,6 @@ const EditResume = () => {
   const [mobileView, setMobileView] = useState("edit"); // phones show one pane at a time
   const [allowedTemplates, setAllowedTemplates] = useState(["01", "02"]);
 
-  const [saveState, setSaveState] = useState({ status: "saved", at: null, error: null });
-  const dirty = useRef(false);
-  const lastSaved = useRef(null);
-
   const [photoUploading, setPhotoUploading] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [openEmail, setOpenEmail] = useState(false);
@@ -71,13 +67,9 @@ const EditResume = () => {
 
   // ---------- load ----------
   useEffect(() => {
-    axiosInstance
-      .get(API_PATHS.RESUME.GET_BY_ID(resumeId))
-      .then((res) => {
-        setResume(res.data);
-        lastSaved.current = JSON.stringify(res.data);
-        setSaveState({ status: "saved", at: res.data.updatedAt, error: null });
-      })
+    waitForPendingSaves(resumeId)
+      .then(() => axiosInstance.get(API_PATHS.RESUME.GET_BY_ID(resumeId)))
+      .then((res) => load(res.data))
       .catch((err) => {
         toast.error(getErrorMessage(err, "Couldn't open that resume"));
         navigate("/dashboard");
@@ -86,7 +78,7 @@ const EditResume = () => {
       .get(API_PATHS.TEMPLATES.GET_ALL)
       .then((res) => setAllowedTemplates(res.data.availableTemplates || ["01", "02"]))
       .catch(() => {});
-  }, [resumeId, navigate]);
+  }, [resumeId, navigate, load]);
 
   // ---------- preview size follows its column ----------
   useEffect(() => {
@@ -122,45 +114,7 @@ const EditResume = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [toggleEditor]);
 
-  // ---------- autosave ----------
-  const save = useCallback(async (data) => {
-    setSaveState((s) => ({ ...s, status: "saving", error: null }));
-    try {
-      const res = await axiosInstance.put(API_PATHS.RESUME.UPDATE(resumeId), data);
-      lastSaved.current = JSON.stringify(data);
-      dirty.current = false;
-      setResume((current) => ({ ...current, updatedAt: res.data.updatedAt }));
-      setSaveState({ status: "saved", at: res.data.updatedAt, error: null });
-    } catch (err) {
-      setSaveState((s) => ({ ...s, status: "error", error: getErrorMessage(err, "Couldn't save") }));
-    }
-  }, [resumeId]);
-
-  useEffect(() => {
-    if (!resume || !dirty.current) return undefined;
-    const timer = setTimeout(() => save(resume), AUTOSAVE_MS);
-    return () => clearTimeout(timer);
-  }, [resume, save]);
-
-  // Warn before leaving with unsaved changes
-  useEffect(() => {
-    const warn = (e) => {
-      if (dirty.current) {
-        e.preventDefault();
-        e.returnValue = "";
-      }
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, []);
-
   // ---------- update helpers ----------
-  const change = (updater) => {
-    dirty.current = true;
-    setSaveState((s) => (s.status === "saving" ? s : { ...s, status: "unsaved" }));
-    setResume((prev) => updater(prev));
-  };
-
   const updateSection = (section) => (key, value) =>
     change((prev) => ({ ...prev, [section]: { ...(prev[section] || {}), [key]: value } }));
 
@@ -282,7 +236,7 @@ const EditResume = () => {
               />
               {statusText}
               {saveState.status === "error" && (
-                <button className="link ml-2 !text-danger cursor-pointer" onClick={() => save(resume)}>Try again</button>
+                <button className="link ml-2 !text-danger cursor-pointer" onClick={saveNow}>Try again</button>
               )}
             </span>
           </div>
@@ -498,7 +452,7 @@ const EditResume = () => {
         isOpen={openShare}
         onClose={() => setOpenShare(false)}
         resume={resume}
-        onChanged={(data) => setResume((prev) => ({ ...prev, shared: data.shared, shareId: data.shareId, viewCount: data.viewCount }))}
+        onChanged={(data) => patch((prev) => ({ ...prev, shared: data.shared, shareId: data.shareId, viewCount: data.viewCount }))}
       />
 
       <Modal isOpen={openEmail} onClose={() => setOpenEmail(false)} title="Email this resume">
@@ -513,4 +467,10 @@ const EditResume = () => {
   );
 };
 
-export default EditResume;
+// A new editor for every resume, so edits can never end up in another one
+const EditResumePage = () => {
+  const { resumeId } = useParams();
+  return <EditResume key={resumeId} />;
+};
+
+export default EditResumePage;

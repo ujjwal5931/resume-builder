@@ -2,7 +2,8 @@ package in.ujjwal.resumebuilderapi.exception;
 
 /**
  * Thrown when talking to Razorpay fails.
- * status = 401 when Razorpay rejects our API keys, 500 for other gateway errors.
+ * status = 502 when Razorpay refuses or fails, 503 when payments are not set up on this server.
+ * The message is sent to the user, so log the technical reason instead of putting it here.
  */
 public class PaymentGatewayException extends RuntimeException {
 

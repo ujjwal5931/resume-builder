@@ -4,6 +4,7 @@ import in.ujjwal.resumebuilderapi.document.Resume;
 import in.ujjwal.resumebuilderapi.document.User;
 import in.ujjwal.resumebuilderapi.dto.CreateResumeRequest;
 import in.ujjwal.resumebuilderapi.dto.PublicResumeResponse;
+import in.ujjwal.resumebuilderapi.exception.BadRequestException;
 import in.ujjwal.resumebuilderapi.exception.NotFoundException;
 import in.ujjwal.resumebuilderapi.repository.ResumeRepository;
 import in.ujjwal.resumebuilderapi.util.AppConstants;
@@ -11,6 +12,7 @@ import in.ujjwal.resumebuilderapi.util.ResumeSanitizer;
 import in.ujjwal.resumebuilderapi.util.TokenUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -18,6 +20,7 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -75,30 +78,31 @@ public class ResumeService {
     }
 
     public Resume updateResume(String id, Resume updated, User user) {
-        Resume existing = getResumeById(id, user);
+        getResumeById(id, user); // 404 before anything else if it isn't theirs
         Resume clean = ResumeSanitizer.sanitize(updated);
 
         // Basic users can only use the free templates
         List<String> allowed = templatesService.getAllowedTemplates(user);
         if (!allowed.contains(clean.getTemplate().getTheme())) {
-            throw new RuntimeException("This template needs a Premium plan");
+            throw new BadRequestException("This template needs a Premium plan");
         }
 
-        // Copy ONLY the editable content. userId, sharing, view count and thumbnail can't be changed here.
-        existing.setTitle(clean.getTitle());
-        existing.setTemplate(clean.getTemplate());
-        existing.setProfileInfo(clean.getProfileInfo());
-        existing.setContactInfo(clean.getContactInfo());
-        existing.setWorkExperience(clean.getWorkExperience());
-        existing.setEducation(clean.getEducation());
-        existing.setSkills(clean.getSkills());
-        existing.setProjects(clean.getProjects());
-        existing.setCertifications(clean.getCertifications());
-        existing.setLanguages(clean.getLanguages());
-        existing.setInterests(clean.getInterests());
-        existing.setSectionOrder(clean.getSectionOrder());
-
-        return resumeRepository.save(existing);
+        // Write ONLY the editable content, field by field. Saving the whole document would also write back
+        // old values of "shared" and "viewCount" if they changed while this save was running.
+        Update update = new Update();
+        setOrRemove(update, "title", clean.getTitle());
+        setOrRemove(update, "template", clean.getTemplate());
+        setOrRemove(update, "profileInfo", clean.getProfileInfo());
+        setOrRemove(update, "contactInfo", clean.getContactInfo());
+        setOrRemove(update, "workExperience", clean.getWorkExperience());
+        setOrRemove(update, "education", clean.getEducation());
+        setOrRemove(update, "skills", clean.getSkills());
+        setOrRemove(update, "projects", clean.getProjects());
+        setOrRemove(update, "certifications", clean.getCertifications());
+        setOrRemove(update, "languages", clean.getLanguages());
+        setOrRemove(update, "interests", clean.getInterests());
+        setOrRemove(update, "sectionOrder", clean.getSectionOrder());
+        return applyUpdate(id, user, update);
     }
 
     public Resume duplicateResume(String id, User user) {
@@ -127,12 +131,13 @@ public class ResumeService {
 
     /** Turns the public read-only link on or off. The link id is random and stays the same if re-enabled. */
     public Map<String, Object> setSharing(String id, boolean enabled, User user) {
-        Resume resume = getResumeById(id, user);
-        if (enabled && resume.getShareId() == null) {
-            resume.setShareId(TokenUtil.shortId());
+        getResumeById(id, user);
+        if (enabled) {
+            // Only fills in the link id when there is none yet
+            mongoTemplate.updateFirst(ownedBy(id, user).addCriteria(Criteria.where("shareId").is(null)),
+                    new Update().set("shareId", TokenUtil.shortId()), Resume.class);
         }
-        resume.setShared(enabled);
-        resumeRepository.save(resume);
+        Resume resume = applyUpdate(id, user, new Update().set("shared", enabled));
 
         Map<String, Object> result = new HashMap<>();
         result.put("shared", enabled);
@@ -160,25 +165,25 @@ public class ResumeService {
     /** Uploads the preview thumbnail and (optionally) the profile photo shown on the resume. */
     public Map<String, String> uploadResumeImages(String id, MultipartFile thumbnail,
                                                   MultipartFile profileImage, User user) {
-        Resume resume = getResumeById(id, user);
+        getResumeById(id, user);
         Map<String, String> result = new HashMap<>();
+        Update update = new Update();
 
         if (thumbnail != null && !thumbnail.isEmpty()) {
             String url = fileUploadService.uploadImage(thumbnail);
-            resume.setThumbnailLink(url);
+            update.set("thumbnailLink", url);
             result.put("thumbnailLink", url);
         }
 
         if (profileImage != null && !profileImage.isEmpty()) {
             String url = fileUploadService.uploadImage(profileImage);
-            if (resume.getProfileInfo() == null) {
-                resume.setProfileInfo(new Resume.ProfileInfo());
-            }
-            resume.getProfileInfo().setProfilePreviewUrl(url);
+            update.set("profileInfo.profilePreviewUrl", url);
             result.put("profilePreviewUrl", url);
         }
 
-        resumeRepository.save(resume);
+        if (!result.isEmpty()) {
+            applyUpdate(id, user, update);
+        }
         return result;
     }
 
@@ -188,9 +193,32 @@ public class ResumeService {
         log.info("Deleted resume {}", id);
     }
 
+    private Query ownedBy(String id, User user) {
+        return Query.query(Criteria.where("_id").is(id).and("userId").is(user.getId()));
+    }
+
+    /** Changes only the given fields and returns the resume as it is now stored. */
+    private Resume applyUpdate(String id, User user, Update update) {
+        update.set("updatedAt", Instant.now());
+        Resume saved = mongoTemplate.findAndModify(ownedBy(id, user), update,
+                FindAndModifyOptions.options().returnNew(true), Resume.class);
+        if (saved == null) {
+            throw new NotFoundException("Resume not found"); // deleted in the meantime
+        }
+        return saved;
+    }
+
+    private static void setOrRemove(Update update, String field, Object value) {
+        if (value == null) {
+            update.unset(field);
+        } else {
+            update.set(field, value);
+        }
+    }
+
     private void checkLimit(User user) {
         if (resumeRepository.countByUserId(user.getId()) >= MAX_RESUMES_PER_USER) {
-            throw new RuntimeException("You can have up to " + MAX_RESUMES_PER_USER + " resumes");
+            throw new BadRequestException("You can have up to " + MAX_RESUMES_PER_USER + " resumes");
         }
     }
 }

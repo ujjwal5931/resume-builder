@@ -2,6 +2,8 @@ package in.ujjwal.resumebuilderapi.service;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
+import in.ujjwal.resumebuilderapi.exception.BadRequestException;
+import in.ujjwal.resumebuilderapi.exception.ServiceUnavailableException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,7 +26,7 @@ public class FileUploadService {
         byte[] bytes = validateImage(file);
 
         if (cloudinary.config.apiKey == null || cloudinary.config.apiKey.isBlank()) {
-            throw new RuntimeException("Image upload is not set up yet (add your Cloudinary keys)");
+            throw new ServiceUnavailableException("Image upload is not set up yet");
         }
         try {
             Map<?, ?> result = cloudinary.uploader().upload(
@@ -35,7 +37,7 @@ public class FileUploadService {
             return url;
         } catch (IOException e) {
             log.error("Image upload failed: {}", e.getMessage());
-            throw new RuntimeException("Image upload failed. Please try again.");
+            throw new ServiceUnavailableException("Image upload failed. Please try again.");
         }
     }
 
@@ -45,19 +47,19 @@ public class FileUploadService {
      */
     public static byte[] validateImage(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            throw new RuntimeException("Please select an image to upload");
+            throw new BadRequestException("Please select an image to upload");
         }
         if (file.getSize() > MAX_IMAGE_BYTES) {
-            throw new RuntimeException("Image must be 5 MB or smaller");
+            throw new BadRequestException("Image must be 5 MB or smaller");
         }
         byte[] bytes;
         try {
             bytes = file.getBytes();
         } catch (IOException e) {
-            throw new RuntimeException("Could not read the image");
+            throw new BadRequestException("Could not read the image");
         }
         if (!isPng(bytes) && !isJpeg(bytes) && !isWebp(bytes)) {
-            throw new RuntimeException("Only PNG, JPG or WEBP images are allowed");
+            throw new BadRequestException("Only PNG, JPG or WEBP images are allowed");
         }
         return bytes;
     }

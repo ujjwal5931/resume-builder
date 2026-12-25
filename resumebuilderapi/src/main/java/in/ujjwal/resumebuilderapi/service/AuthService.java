@@ -6,6 +6,7 @@ import in.ujjwal.resumebuilderapi.dto.LoginRequest;
 import in.ujjwal.resumebuilderapi.dto.RegisterRequest;
 import in.ujjwal.resumebuilderapi.dto.UpdateProfileRequest;
 import in.ujjwal.resumebuilderapi.exception.AccountLockedException;
+import in.ujjwal.resumebuilderapi.exception.BadRequestException;
 import in.ujjwal.resumebuilderapi.exception.ResourceExistsException;
 import in.ujjwal.resumebuilderapi.exception.UnauthorizedException;
 import in.ujjwal.resumebuilderapi.repository.ResumeRepository;
@@ -87,14 +88,14 @@ public class AuthService {
     // ---------------- Verify email ----------------
     public void verifyEmail(String token) {
         if (token == null || token.isBlank() || token.length() > 100) {
-            throw new RuntimeException("Invalid or already used verification link");
+            throw new BadRequestException("Invalid or already used verification link");
         }
         User user = userRepository.findByVerificationToken(token)
-                .orElseThrow(() -> new RuntimeException("Invalid or already used verification link"));
+                .orElseThrow(() -> new BadRequestException("Invalid or already used verification link"));
 
         if (user.getVerificationExpires() != null
                 && user.getVerificationExpires().isBefore(LocalDateTime.now())) {
-            throw new RuntimeException("Verification link has expired. Please request a new one.");
+            throw new BadRequestException("Verification link has expired. Please request a new one.");
         }
 
         user.setEmailVerified(true);
@@ -142,7 +143,7 @@ public class AuthService {
         }
 
         if (!Boolean.TRUE.equals(user.getEmailVerified())) {
-            throw new RuntimeException("Please verify your email before logging in");
+            throw new BadRequestException("Please verify your email before logging in");
         }
 
         user.setFailedLoginAttempts(0);
@@ -217,9 +218,9 @@ public class AuthService {
 
     public void resetPassword(String rawToken, String newPassword) {
         User user = userRepository.findByPasswordResetTokenHash(TokenUtil.sha256(rawToken))
-                .orElseThrow(() -> new RuntimeException("This reset link is invalid or has already been used"));
+                .orElseThrow(() -> new BadRequestException("This reset link is invalid or has already been used"));
         if (user.getPasswordResetExpires() == null || user.getPasswordResetExpires().isBefore(LocalDateTime.now())) {
-            throw new RuntimeException("This reset link has expired. Please request a new one.");
+            throw new BadRequestException("This reset link has expired. Please request a new one.");
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));
@@ -240,10 +241,10 @@ public class AuthService {
     public Session changePassword(User current, String currentPassword, String newPassword) {
         User user = getUser(current.getId());
         if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
-            throw new RuntimeException("Current password is incorrect");
+            throw new BadRequestException("Current password is incorrect");
         }
         if (passwordEncoder.matches(newPassword, user.getPassword())) {
-            throw new RuntimeException("New password must be different from the current one");
+            throw new BadRequestException("New password must be different from the current one");
         }
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setTokenVersion(user.safeTokenVersion() + 1);
@@ -257,7 +258,7 @@ public class AuthService {
     public void deleteAccount(User current, String password) {
         User user = getUser(current.getId());
         if (!passwordEncoder.matches(password, user.getPassword())) {
-            throw new RuntimeException("Password is incorrect");
+            throw new BadRequestException("Password is incorrect");
         }
         resumeRepository.deleteByUserId(user.getId());
         refreshTokenService.deleteAll(user.getId());
@@ -306,7 +307,7 @@ public class AuthService {
         }
         String u = url.trim();
         if (!u.startsWith("https://") && !u.startsWith("http://")) {
-            throw new RuntimeException("Invalid image URL");
+            throw new BadRequestException("Invalid image URL");
         }
         return u;
     }

@@ -30,9 +30,9 @@ What protects this app, how it is tested, and what is still up to you before goi
 
 | Suite | Command | Count |
 |---|---|---|
-| Backend (JUnit + Spring Security Test, embedded MongoDB) | `cd resumebuilderapi && ./mvnw test` | 64 |
-| Frontend (Vitest + Testing Library) | `cd resumebuilder-client && npm test` | 38 |
-| End-to-end (Playwright, real browser against the running app) | start the app, then `cd e2e && npm install && npx playwright install chromium && npm test` | 11 |
+| Backend (JUnit + Spring Security Test, embedded MongoDB) | `cd resumebuilderapi && ./mvnw test` | 72 |
+| Frontend (Vitest + Testing Library) | `cd resumebuilder-client && npm test` | 53 |
+| End-to-end (Playwright, real browser against the running app) | start the app, then `cd e2e && npm install && npx playwright install chromium && npm test` | 12 |
 
 The E2E suite signs up, verifies email, builds a resume, checks a dangerous link is refused, downloads the PDF and checks its links, shares and un-shares a public link, tries to open another user's resume, checks the refresh cookie flags, forges a payment signature, triggers the lockout and checks forgot-password doesn't reveal accounts. It deletes every `e2e-…@example.com` user it creates.
 

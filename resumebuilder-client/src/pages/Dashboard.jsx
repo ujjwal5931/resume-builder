@@ -10,6 +10,7 @@ import RenderResume from "../components/ResumeTemplates/RenderResume.jsx";
 import axiosInstance from "../util/axiosConfig";
 import { API_PATHS } from "../util/apiPaths";
 import { getErrorMessage } from "../util/helper";
+import { waitForPendingSaves } from "../util/useAutosave";
 import { analyzeResume } from "../util/ats";
 import { timeAgo } from "../util/time";
 import { useAppContext } from "../context/AppContext";
@@ -113,6 +114,7 @@ const Dashboard = () => {
 
   const fetchResumes = async () => {
     try {
+      await waitForPendingSaves(); // an editor that was just closed may still be saving
       const response = await axiosInstance.get(API_PATHS.RESUME.GET_ALL);
       setResumes(response.data);
     } catch (err) {
