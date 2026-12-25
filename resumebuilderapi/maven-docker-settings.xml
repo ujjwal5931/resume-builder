@@ -1,0 +1,11 @@
+<!-- Used only by the Docker build. Maven Central limits downloads from shared hosting servers
+     (429 Too Many Requests), so libraries come from Google's official mirror of it. -->
+<settings>
+  <mirrors>
+    <mirror>
+      <id>google-maven-central</id>
+      <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+      <mirrorOf>central</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>
