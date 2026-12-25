@@ -1,6 +1,6 @@
 package in.ujjwal.resumebuilderapi;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import in.ujjwal.resumebuilderapi.document.User;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -120,7 +120,7 @@ class AuthSecurityTest extends IntegrationTestBase {
             // even the correct password is refused while locked
             MvcResult locked = loginRaw("lock@test.com", STRONG_PASSWORD);
             assertThat(locked.getResponse().getStatus()).isEqualTo(423);
-            assertThat(body(locked).get("message").asText()).contains("Try again");
+            assertThat(body(locked).get("message").asString()).contains("Try again");
         }
 
         @Test
@@ -297,7 +297,7 @@ class AuthSecurityTest extends IntegrationTestBase {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(toJson(Map.of("currentPassword", STRONG_PASSWORD, "newPassword", "N3w!Password"))))
                     .andExpect(status().isOk()).andReturn();
-            String freshToken = body(ok).get("token").asText();
+            String freshToken = body(ok).get("token").asString();
 
             mvc.perform(get("/api/auth/profile").header("Authorization", device2.bearer())).andExpect(status().isUnauthorized());
             mvc.perform(post("/api/auth/refresh").cookie(device2.refreshCookie())).andExpect(status().isUnauthorized());
@@ -330,7 +330,7 @@ class AuthSecurityTest extends IntegrationTestBase {
             MvcResult ok = mvc.perform(put("/api/auth/profile").header("Authorization", l.bearer()).contentType(MediaType.APPLICATION_JSON)
                             .content(toJson(Map.of("name", "New Name")))).andExpect(status().isOk()).andReturn();
             JsonNode b = body(ok);
-            assertThat(b.get("name").asText()).isEqualTo("New Name");
+            assertThat(b.get("name").asString()).isEqualTo("New Name");
             assertThat(b.has("password")).isFalse();
         }
     }

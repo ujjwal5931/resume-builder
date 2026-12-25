@@ -1,6 +1,6 @@
 package in.ujjwal.resumebuilderapi;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import in.ujjwal.resumebuilderapi.document.Resume;
 import in.ujjwal.resumebuilderapi.dto.JobMatchResult;
 import in.ujjwal.resumebuilderapi.util.JobMatchScorer;

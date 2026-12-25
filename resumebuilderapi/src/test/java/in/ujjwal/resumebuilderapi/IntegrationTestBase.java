@@ -1,7 +1,7 @@
 package in.ujjwal.resumebuilderapi;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import in.ujjwal.resumebuilderapi.document.User;
 import in.ujjwal.resumebuilderapi.document.AiUsage;
 import in.ujjwal.resumebuilderapi.document.CoverLetter;
@@ -20,7 +20,7 @@ import in.ujjwal.resumebuilderapi.service.TemplatesService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
@@ -119,7 +119,7 @@ public abstract class IntegrationTestBase {
             throw new IllegalStateException("login failed: " + r.getResponse().getContentAsString());
         }
         JsonNode b = body(r);
-        return new Login(b.get("id").asText(), b.get("token").asText(), r.getResponse().getCookie("rb_refresh"));
+        return new Login(b.get("id").asString(), b.get("token").asString(), r.getResponse().getCookie("rb_refresh"));
     }
 
     /** Registers, verifies and logs in a brand-new user. */

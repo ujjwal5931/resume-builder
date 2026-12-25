@@ -1,6 +1,6 @@
 package in.ujjwal.resumebuilderapi;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import in.ujjwal.resumebuilderapi.document.Resume;
 import in.ujjwal.resumebuilderapi.exception.BadRequestException;
 import in.ujjwal.resumebuilderapi.service.AiClient;
@@ -142,7 +142,7 @@ class FilesTest extends IntegrationTestBase {
         aiSays(answer());
         String id = body(importFile(pdf(LINES), "My_CV.pdf", true).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.notes", hasItem(containsString("2 texts were left out"))))
-                .andExpect(jsonPath("$.allowance.used").value(1)).andReturn()).get("resumeId").asText();
+                .andExpect(jsonPath("$.allowance.used").value(1)).andReturn()).get("resumeId").asString();
 
         Resume r = resumeRepository.findById(id).orElseThrow();
         assertEquals(user.userId(), r.getUserId());

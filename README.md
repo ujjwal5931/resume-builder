@@ -6,7 +6,7 @@ A full-stack web app for writing, checking and sharing resumes. Fill in one sect
 
 ![Editor with live preview](docs/screenshots/editor-v2.png)
 
-**Stack:** React 19 · Vite · Tailwind CSS v4 · Spring Boot 3.5 (Java 21) · Spring Security · MongoDB · Razorpay · Cloudinary · SMTP (Brevo)
+**Stack:** React 19 · Vite · Tailwind CSS v4 · Spring Boot 4.2 (Java 21) · Spring Security · MongoDB · Razorpay · Cloudinary · SMTP (Brevo)
 
 ```
 resume-builder/
@@ -102,7 +102,7 @@ In development the frontend calls `/api/...` on its own address and Vite forward
 ## Tests
 
 ```bash
-cd resumebuilderapi && ./mvnw test        # 125 backend tests (embedded MongoDB)
+cd resumebuilderapi && ./mvnw test        # 128 backend tests (embedded MongoDB)
 cd resumebuilder-client && npm test        # 89 frontend tests (Vitest + Testing Library)
 cd e2e && npm install && npx playwright install chromium && npm test   # 18 browser tests, app must be running
 ```

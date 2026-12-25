@@ -78,7 +78,7 @@ class SessionLengthTest extends IntegrationTestBase {
     void changingThePasswordKeepsTheChoice() throws Exception {
         MvcResult login = loginWith("change@test.com", true);
         MvcResult changed = mvc.perform(put("/api/auth/password").cookie(cookie(login))
-                        .header("Authorization", "Bearer " + body(login).get("token").asText())
+                        .header("Authorization", "Bearer " + body(login).get("token").asString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(toJson(Map.of("currentPassword", STRONG_PASSWORD, "newPassword", "N3w!Passw0rd"))))
                 .andExpect(status().isOk()).andReturn();

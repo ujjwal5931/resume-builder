@@ -1,7 +1,7 @@
 package in.ujjwal.resumebuilderapi;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import in.ujjwal.resumebuilderapi.exception.ServiceUnavailableException;
 import in.ujjwal.resumebuilderapi.service.AiClient;
@@ -84,16 +84,16 @@ class AiClientTest {
         answer = completion("{\"jobTitle\":\"Developer\"}", "stop");
         AiClient.Reply reply = ask();
 
-        assertEquals("Developer", reply.json().get("jobTitle").asText());
+        assertEquals("Developer", reply.json().get("jobTitle").asString());
         assertEquals(321, reply.tokens());
         assertEquals("Bearer key-123", authorization);
-        assertEquals("test-model", sent.get("model").asText());
-        assertEquals("be brief", sent.at("/messages/0/content").asText());
-        assertEquals("hello", sent.at("/messages/1/content").asText());
+        assertEquals("test-model", sent.get("model").asString());
+        assertEquals("be brief", sent.at("/messages/0/content").asString());
+        assertEquals("hello", sent.at("/messages/1/content").asString());
         assertEquals(500, sent.get("max_completion_tokens").asInt());
-        assertEquals("low", sent.get("reasoning_effort").asText());
+        assertEquals("low", sent.get("reasoning_effort").asString());
         assertTrue(sent.at("/response_format/json_schema/strict").asBoolean());
-        assertEquals("object", sent.at("/response_format/json_schema/schema/type").asText());
+        assertEquals("object", sent.at("/response_format/json_schema/schema/type").asString());
     }
 
     @Test
