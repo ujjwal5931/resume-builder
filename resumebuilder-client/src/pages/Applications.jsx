@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { CalendarClock, ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 import Navbar from "../components/Navbar.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 import Modal from "../components/Modal.jsx";
 import Input from "../components/Input.jsx";
 import Spinner from "../components/Spinner.jsx";
 import axiosInstance from "../util/axiosConfig";
 import { API_PATHS } from "../util/apiPaths";
 import { getErrorMessage } from "../util/helper";
+import { isDue } from "../util/applications";
 
 const STATUSES = [
   { id: "saved", label: "Saved" },
@@ -25,15 +27,8 @@ const EMPTY = {
 // Only the fields the user can change
 const toForm = (application) => Object.fromEntries(Object.keys(EMPTY).map((key) => [key, application[key] || EMPTY[key]]));
 
-/** Today in the user's own time zone, as "2026-12-25". */
-export const today = (now = new Date()) =>
-  [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
-
 const showDate = (date) =>
   new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-
-const isDue = (application) =>
-  Boolean(application.followUpOn) && application.followUpOn <= today() && !["offer", "closed"].includes(application.status);
 
 const Card = ({ application, resumeTitle, onStatus, onEdit, onDelete }) => (
   <li className="panel !rounded-2xl p-4">
@@ -153,19 +148,17 @@ const Applications = () => {
     <div className="min-h-screen">
       <Navbar />
       <main className="max-w-[1320px] mx-auto px-4 md:px-6 py-8 md:py-12">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-[34px] md:text-[42px] font-extrabold leading-tight">Applications</h1>
-            <p className="text-ink-soft mt-1">
-              {due > 0 ? `${due} follow-up${due === 1 ? " is" : "s are"} due.` : "Every job you saved or applied to, in one place."}
-            </p>
-          </div>
-          {applications && (
-            <button type="button" className="btn btn-primary !rounded-full" onClick={() => open(EMPTY)}>
+        <PageHeader
+          eyebrow="Your job search"
+          title={<>Your <span className="accent font-normal text-[1.1em]">applications</span></>}
+          actions={applications && (
+            <button type="button" className="btn btn-primary !rounded-full !px-6" onClick={() => open(EMPTY)}>
               <Plus size={18} aria-hidden="true" /> Add a job
             </button>
           )}
-        </div>
+        >
+          {due > 0 ? `${due} follow-up${due === 1 ? " is" : "s are"} due.` : "Every job you saved or applied to, in one place."}
+        </PageHeader>
 
         {error && <p role="alert" className="text-danger">{error}</p>}
         {!applications && !error && <div className="py-24 flex justify-center"><Spinner label="Loading applications" /></div>}

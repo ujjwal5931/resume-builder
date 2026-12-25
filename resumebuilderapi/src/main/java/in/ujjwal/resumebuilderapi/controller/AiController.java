@@ -7,7 +7,9 @@ import in.ujjwal.resumebuilderapi.dto.AiJobRequest;
 import in.ujjwal.resumebuilderapi.dto.ImproveRequest;
 import in.ujjwal.resumebuilderapi.dto.JobMatchResult;
 import in.ujjwal.resumebuilderapi.security.RateLimiter;
+import in.ujjwal.resumebuilderapi.exception.BadRequestException;
 import in.ujjwal.resumebuilderapi.service.AiUsageService;
+import in.ujjwal.resumebuilderapi.service.ImportService;
 import in.ujjwal.resumebuilderapi.service.InterviewService;
 import in.ujjwal.resumebuilderapi.service.JobMatchService;
 import in.ujjwal.resumebuilderapi.service.WritingService;
@@ -16,9 +18,11 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
@@ -32,6 +36,7 @@ public class AiController {
     private final JobMatchService jobMatchService;
     private final WritingService writingService;
     private final InterviewService interviewService;
+    private final ImportService importService;
     private final AiUsageService usageService;
     private final RateLimiter rateLimiter;
 
@@ -45,6 +50,10 @@ public class AiController {
     }
 
     public record InterviewResponse(InterviewSession session, AiAllowance allowance) {
+    }
+
+    /** notes: what the user should check, in plain words */
+    public record ImportResponse(String resumeId, List<String> notes, AiAllowance allowance) {
     }
 
     public record AnswerRequest(
@@ -81,6 +90,20 @@ public class AiController {
         checkRate(user);
         WritingService.Draft draft = writingService.coverLetter(request, user);
         return ResponseEntity.ok(new LetterResponse(draft, usageService.allowance(user)));
+    }
+
+    /** Makes a new resume from a PDF or Word file. The file itself is not stored. */
+    @PostMapping(value = "/import", consumes = "multipart/form-data")
+    public ResponseEntity<ImportResponse> importFile(@RequestParam("file") MultipartFile file,
+                                                     @RequestParam("consent") boolean consent,
+                                                     @AuthenticationPrincipal User user) {
+        if (!consent) {
+            throw new BadRequestException("Please agree to send the text to the AI first");
+        }
+        checkRate(user);
+        ImportService.Result result = importService.importFile(file, user);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new ImportResponse(result.resumeId(), result.notes(), usageService.allowance(user)));
     }
 
     @GetMapping("/interviews")

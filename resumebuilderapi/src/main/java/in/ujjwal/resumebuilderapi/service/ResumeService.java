@@ -71,6 +71,15 @@ public class ResumeService {
         return resumeRepository.save(resume);
     }
 
+    /** Stores a resume that was read from a file. It is cleaned the same way as an edit in the app. */
+    public Resume createImported(Resume imported, User user) {
+        checkLimit(user);
+        Resume resume = ResumeSanitizer.sanitize(imported);
+        resume.setUserId(user.getId());
+        log.info("Importing a resume for user {}", user.getId());
+        return resumeRepository.save(resume);
+    }
+
     public List<Resume> getUserResumes(User user) {
         return resumeRepository.findByUserIdOrderByUpdatedAtDesc(user.getId());
     }
@@ -245,7 +254,7 @@ public class ResumeService {
         }
     }
 
-    private void checkLimit(User user) {
+    public void checkLimit(User user) {
         if (resumeRepository.countByUserId(user.getId()) >= MAX_RESUMES_PER_USER) {
             throw new BadRequestException("You can have up to " + MAX_RESUMES_PER_USER + " resumes");
         }

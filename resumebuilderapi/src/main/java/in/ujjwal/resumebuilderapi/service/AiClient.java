@@ -31,7 +31,7 @@ public class AiClient {
 
     private static final String BUSY = "The AI is busy right now. Please try again in a minute.";
     private static final String USED_UP = "The AI has reached its limit for now. Please try again later.";
-    private static final String TOO_LONG = "That is too much text for the AI. Shorten the job description and try again.";
+    private static final String TOO_LONG = "That is too much text for the AI. Shorten it and try again.";
     private static final String DOWN = "The AI is not available right now. Please try again later.";
 
     /** json is null when the model's answer was cut off or was not valid JSON. */

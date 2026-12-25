@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Briefcase, ChevronDown, Crown, FileText, LogOut, Mail, MessagesSquare, Settings } from "lucide-react";
 import { useAppContext } from "../context/AppContext";
 import { getInitials } from "../util/helper";
 import Logo from "./Logo.jsx";
+import TabBar from "./TabBar.jsx";
 
 export const Avatar = ({ user, size = 36 }) => {
   if (user?.profileImageUrl) {
@@ -21,10 +22,10 @@ export const Avatar = ({ user, size = 36 }) => {
 };
 
 const PAGES = [
-  { to: "/dashboard", label: "Resumes", icon: FileText },
-  { to: "/applications", label: "Applications", icon: Briefcase },
-  { to: "/cover-letters", label: "Cover letters", icon: Mail },
-  { to: "/interview", label: "Interview", icon: MessagesSquare },
+  { to: "/dashboard", label: "Resumes", short: "Resumes", icon: FileText },
+  { to: "/applications", label: "Applications", short: "Jobs", icon: Briefcase },
+  { to: "/cover-letters", label: "Cover letters", short: "Letters", icon: Mail },
+  { to: "/interview", label: "Interview", short: "Interview", icon: MessagesSquare },
 ];
 
 const navClass = ({ isActive }) =>
@@ -33,6 +34,7 @@ const navClass = ({ isActive }) =>
 const Navbar = ({ wide = false }) => {
   const { user, logout } = useAppContext();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
@@ -58,6 +60,7 @@ const Navbar = ({ wide = false }) => {
   const isPremium = user?.subscriptionPlan === "premium";
 
   return (
+    <>
     <header className="bg-paper/80 backdrop-blur-md supports-[backdrop-filter]:bg-paper/70 border-b border-rule sticky top-0 z-30">
       <div className={`${wide ? "max-w-[1500px]" : "max-w-[1320px]"} mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4`}>
         <div className="flex items-center gap-6">
@@ -127,6 +130,9 @@ const Navbar = ({ wide = false }) => {
         )}
       </div>
     </header>
+    {/* not in the editor, which needs the whole screen, or on the public landing page */}
+    {user && !wide && pathname !== "/" && <TabBar pages={PAGES} />}
+    </>
   );
 };
 

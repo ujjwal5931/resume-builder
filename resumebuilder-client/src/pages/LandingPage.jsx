@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, Crown, Download, FileCheck2, Link2, Mail, PenLine, Sparkles } from "lucide-react";
+import { ArrowRight, Briefcase, Check, Crown, Download, FileCheck2, Link2, Mail, MessagesSquare, PenLine, Sparkles } from "lucide-react";
 import Navbar from "../components/Navbar.jsx";
 import RenderResume, { DEFAULT_COLORS } from "../components/ResumeTemplates/RenderResume.jsx";
 import { FREE_TEMPLATES, TEMPLATES } from "../components/ResumeTemplates/Templates.jsx";
 import { Reveal, ScoreRing, useCountUp, usePointerTilt, useScrollProgress } from "../components/fx.jsx";
 import { SAMPLE_RESUME } from "../util/sampleResume";
 import { analyzeResume } from "../util/ats";
+import { useViewportWidth } from "../util/useViewportWidth";
 import { useAppContext } from "../context/AppContext";
 
 const STEPS = [
@@ -22,8 +23,8 @@ const STEPS = [
   },
   {
     icon: Download,
-    title: "Send it as a PDF or a link",
-    text: "Download an A4 PDF with clickable links, email it straight from the app, or share a read-only link and see how many times it was opened.",
+    title: "Send it as a PDF, Word file or link",
+    text: "Download an A4 PDF with clickable links or a Word file, email it straight from the app, or share a read-only link and see how many times it was opened.",
   },
 ];
 
@@ -32,12 +33,35 @@ const FEATURES = [
   "ATS score out of 100",
   "Job description keyword match",
   "PDF with clickable links",
+  "Word download",
+  "AI job match with evidence",
+  "Cover letters",
+  "Interview practice",
+  "Job tracker",
   "Email from the app",
   "Share link with view count",
   "5 layouts",
   "6 colour palettes",
   "3 fonts",
   "Autosave",
+];
+
+const TOOLS = [
+  {
+    icon: Briefcase,
+    title: "Keep track of every job",
+    text: "Save the advert, move it from applied to interview, and see when it is time to follow up.",
+  },
+  {
+    icon: Mail,
+    title: "A letter for each job",
+    text: "Get a first draft made from your resume and the advert, then edit it and download a PDF.",
+  },
+  {
+    icon: MessagesSquare,
+    title: "Practise the questions",
+    text: "Eight questions you could be asked, with feedback on the answers you write.",
+  },
 ];
 
 // Phrases a recruiter's highlighter would mark on the sample resume
@@ -67,16 +91,6 @@ const useHighlights = (rootRef, phrases) => {
       }
     });
   }, [rootRef, phrases]);
-};
-
-const useViewportWidth = () => {
-  const [w, setW] = useState(typeof window === "undefined" ? 1200 : window.innerWidth);
-  useEffect(() => {
-    const update = () => setW(window.innerWidth);
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-  return w;
 };
 
 /* ---------------- Hero: a fanned stack of real templates that follows the pointer ---------------- */
@@ -367,8 +381,37 @@ const LandingPage = () => {
         </ul>
       </section>
 
+      {/* After the resume */}
+      <section className="border-y border-rule bg-paper/70">
+        <div className="max-w-[1240px] mx-auto px-5 md:px-8 py-20 md:py-24 grid lg:grid-cols-[0.8fr_1.2fr] gap-12 items-start">
+          <Reveal>
+            <p className="eyebrow">After the resume</p>
+            <h2 className="mt-3 text-[36px] md:text-[48px] leading-[1.02] font-extrabold">
+              Then get the <span className="accent text-[1.1em]">interview.</span>
+            </h2>
+            <p className="mt-5 text-[17px] text-ink-soft max-w-md">
+              The AI suggests and you decide. It only gets your text when you ask for something, without your name or contact
+              details, and it warns you when a suggestion says something your resume doesn't.
+            </p>
+          </Reveal>
+          <ul className="space-y-3">
+            {TOOLS.map(({ icon: Icon, title, text }, i) => (
+              <Reveal as="li" key={title} delay={i * 0.08} className="panel !rounded-2xl p-5 md:p-6 flex gap-4">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-highlight">
+                  <Icon size={18} aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="text-[20px] font-bold">{title}</h3>
+                  <p className="mt-1 text-ink-soft leading-relaxed">{text}</p>
+                </div>
+              </Reveal>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       {/* Plans */}
-      <section className="max-w-[1240px] mx-auto px-5 md:px-8 pb-24">
+      <section className="max-w-[1240px] mx-auto px-5 md:px-8 py-24">
         <Reveal>
           <p className="eyebrow">Pricing</p>
           <h2 className="mt-3 text-[36px] md:text-[48px] leading-[1.02] font-extrabold">
@@ -380,7 +423,7 @@ const LandingPage = () => {
             <p className="font-display text-[22px] font-bold">Free</p>
             <p className="mt-1 font-display text-[56px] font-extrabold leading-none">₹0</p>
             <ul className="mt-6 space-y-2.5 text-ink-soft">
-              {["Classic and Sidebar layouts", "ATS check and keyword match", "PDF download, email and share link"].map((t) => (
+              {["Classic and Sidebar layouts", "ATS check and keyword match", "PDF and Word download, email and share link", "Job tracker, cover letters and interview practice"].map((t) => (
                 <li key={t} className="flex gap-2"><Check size={18} className="mt-0.5 text-ok shrink-0" /> {t}</li>
               ))}
             </ul>
@@ -395,7 +438,7 @@ const LandingPage = () => {
               <span className="text-highlight">₹999</span> <span className="text-[18px] font-semibold text-white/60">once</span>
             </p>
             <ul className="relative mt-6 space-y-2.5 text-white/80">
-              {["Everything in Free", "Adds Modern, Minimal and Executive layouts", "Pay once through Razorpay"].map((t) => (
+              {["Everything in Free", "Adds Modern, Minimal and Executive layouts", "More AI requests a day", "Pay once through Razorpay"].map((t) => (
                 <li key={t} className="flex gap-2"><Check size={18} className="mt-0.5 text-highlight shrink-0" /> {t}</li>
               ))}
             </ul>

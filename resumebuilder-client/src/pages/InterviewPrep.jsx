@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Check, Plus, Sparkles, Trash2, Wrench } from "lucide-react";
 import Navbar from "../components/Navbar.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 import Modal from "../components/Modal.jsx";
 import Input from "../components/Input.jsx";
 import Spinner from "../components/Spinner.jsx";
@@ -122,17 +123,17 @@ const InterviewPrep = () => {
     <div className="min-h-screen">
       <Navbar />
       <main className="max-w-[900px] mx-auto px-4 md:px-6 py-8 md:py-12">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-[34px] md:text-[42px] font-extrabold leading-tight">Interview practice</h1>
-            <p className="text-ink-soft mt-1">Questions made from a job advert and your resume.</p>
-          </div>
-          {sessions && ai.enabled && (
+        <PageHeader
+          eyebrow="Your job search"
+          title={<>Interview <span className="accent font-normal text-[1.1em]">practice</span></>}
+          actions={sessions && ai.enabled && (
             <button type="button" className="btn btn-primary !rounded-full" onClick={() => setOpenNew(true)}>
               <Plus size={18} aria-hidden="true" /> New practice
             </button>
           )}
-        </div>
+        >
+          Questions made from a job advert and your resume.
+        </PageHeader>
 
         {error && <p role="alert" className="text-danger">{error}</p>}
         {!sessions && !error && <div className="py-24 flex justify-center"><Spinner label="Loading practice" /></div>}

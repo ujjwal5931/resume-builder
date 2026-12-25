@@ -7,6 +7,7 @@ import Spinner from "../components/Spinner.jsx";
 import RenderResume from "../components/ResumeTemplates/RenderResume.jsx";
 import axiosInstance from "../util/axiosConfig";
 import { API_PATHS } from "../util/apiPaths";
+import { saveBlob } from "../util/saveBlob";
 import { generatePdfBlob, getErrorMessage } from "../util/helper";
 
 // Read-only page for a shared resume: /r/:shareId
@@ -43,12 +44,7 @@ const PublicResume = () => {
     setDownloading(true);
     try {
       const blob = await generatePdfBlob(fullRef.current);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${(resume.profileInfo?.fullName || "resume").replace(/[^A-Za-z0-9 ._-]/g, "")}.pdf`;
-      a.click();
-      URL.revokeObjectURL(url);
+      saveBlob(blob, resume.profileInfo?.fullName, "pdf");
     } catch {
       toast.error("Couldn't create the PDF. Try again.");
     } finally {

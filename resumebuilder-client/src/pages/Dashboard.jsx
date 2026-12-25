@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Copy, Eye, FileText, Gauge, Link2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, Briefcase, CalendarClock, Copy, Eye, FileText, FileUp, Gauge, Link2, Mail, MessagesSquare, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import Navbar from "../components/Navbar.jsx";
+import ImportResume from "../components/ImportResume.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 import Modal from "../components/Modal.jsx";
 import Input from "../components/Input.jsx";
 import Spinner from "../components/Spinner.jsx";
@@ -12,11 +14,21 @@ import { API_PATHS } from "../util/apiPaths";
 import { getErrorMessage } from "../util/helper";
 import { waitForPendingSaves } from "../util/useAutosave";
 import { analyzeResume } from "../util/ats";
+import { isDue } from "../util/applications";
 import { timeAgo } from "../util/time";
+import { useAi } from "../util/useAi";
+import { useViewportWidth } from "../util/useViewportWidth";
 import { useAppContext } from "../context/AppContext";
 import { Reveal, ScoreRing } from "../components/fx.jsx";
 
 const CARD_WIDTH = 236;
+
+// What comes after the resume
+const TOOLS = [
+  { to: "/applications", icon: Briefcase, title: "Track your jobs", text: "Save adverts, note where you applied, and get a date to follow up." },
+  { to: "/cover-letters", icon: Mail, title: "Write a letter", text: "One for each job, from your resume or from a blank page." },
+  { to: "/interview", icon: MessagesSquare, title: "Practise questions", text: "See what you could be asked, and get feedback on your answers." },
+];
 
 const Stat = ({ icon: Icon, label, value }) => (
   <div className="panel !rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-4">
@@ -30,7 +42,7 @@ const Stat = ({ icon: Icon, label, value }) => (
   </div>
 );
 
-const ResumeCard = ({ resume, onDuplicate, onDelete }) => {
+const ResumeCard = ({ resume, width, onDuplicate, onDelete }) => {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -47,7 +59,7 @@ const ResumeCard = ({ resume, onDuplicate, onDelete }) => {
       <div
         onClick={() => navigate(`/resume/${resume.id}`)}
         className="relative block sheet lift overflow-hidden cursor-pointer"
-        style={{ width: CARD_WIDTH, height: CARD_WIDTH * 1.414 }}
+        style={{ width, height: width * 1.414 }}
         aria-hidden="true"
       >
         <div className="pointer-events-none" aria-hidden="true">
@@ -55,7 +67,7 @@ const ResumeCard = ({ resume, onDuplicate, onDelete }) => {
             templateId={resume.template?.theme}
             resumeData={resume}
             colorPalette={resume.template?.colorPalette}
-            containerWidth={CARD_WIDTH}
+            containerWidth={width}
           />
         </div>
         <div className="absolute bottom-2.5 right-2.5 rounded-full bg-paper/95 p-1 shadow-[0_6px_16px_-8px_rgba(20,33,61,0.5)]" title={`ATS score ${score} out of 100`}>
@@ -63,7 +75,7 @@ const ResumeCard = ({ resume, onDuplicate, onDelete }) => {
         </div>
         <div className="absolute inset-0 bg-ink/0 group-hover:bg-ink/5 transition-colors" />
       </div>
-      <div className="mt-3 flex items-start justify-between gap-2" style={{ width: CARD_WIDTH }}>
+      <div className="mt-3 flex items-start justify-between gap-2" style={{ width }}>
         <div className="min-w-0">
           <Link to={`/resume/${resume.id}`} className="font-semibold text-[16px] block truncate hover:underline" aria-label={`Open ${resume.title}`}>
             {resume.title}
@@ -105,8 +117,12 @@ const ResumeCard = ({ resume, onDuplicate, onDelete }) => {
 const Dashboard = () => {
   const navigate = useNavigate();
   const { user } = useAppContext();
+  const ai = useAi();
+  const vw = useViewportWidth();
   const [resumes, setResumes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [followUps, setFollowUps] = useState(0);
+  const [openImport, setOpenImport] = useState(false);
   const [openCreate, setOpenCreate] = useState(false);
   const [title, setTitle] = useState("");
   const [creating, setCreating] = useState(false);
@@ -126,6 +142,10 @@ const Dashboard = () => {
 
   useEffect(() => {
     fetchResumes();
+    axiosInstance
+      .get(API_PATHS.APPLICATIONS.ALL)
+      .then((res) => setFollowUps(res.data.filter(isDue).length))
+      .catch(() => {}); // only a reminder; the page works without it
   }, []);
 
   const handleCreate = async (e) => {
@@ -165,24 +185,42 @@ const Dashboard = () => {
 
   const firstName = user?.name?.split(" ")[0];
   const best = useMemo(() => resumes.reduce((m, r) => Math.max(m, analyzeResume(r).score), 0), [resumes]);
+  // phones show two cards next to each other
+  const cardWidth = vw < 640 ? Math.floor((vw - 32 - 16) / 2) : CARD_WIDTH;
   const views = resumes.reduce((n, r) => n + (r.shared ? r.viewCount || 0 : 0), 0);
+
+  const importButton = ai.enabled && (
+    <button className="btn btn-secondary !rounded-full" onClick={() => setOpenImport(true)}>
+      <FileUp size={17} aria-hidden="true" /> Import a file
+    </button>
+  );
 
   return (
     <div className="min-h-screen">
       <Navbar />
-      <main className="max-w-[1320px] mx-auto px-4 md:px-6 py-10">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-          <div>
-            <p className="eyebrow">Your desk</p>
-            <h1 className="mt-2 text-[38px] md:text-[46px] font-extrabold leading-[1.02] tracking-[-0.02em]">
-              {firstName ? <>Hi {firstName}, <span className="accent font-normal text-[1.1em]">your resumes.</span></> : "Your resumes"}
-            </h1>
-            <p className="text-ink-soft mt-2">Keep one version for each kind of job you apply to.</p>
-          </div>
-          <button className="btn btn-primary !rounded-full !px-6" onClick={() => setOpenCreate(true)}>
-            <Plus size={18} /> New resume
-          </button>
-        </div>
+      <main className="max-w-[1320px] mx-auto px-4 md:px-6 py-8 md:py-12">
+        <PageHeader
+          eyebrow="Your desk"
+          title={firstName ? <>Hi {firstName}, <span className="accent font-normal text-[1.1em]">your resumes.</span></> : "Your resumes"}
+          actions={
+            <div className="flex flex-wrap gap-2">
+              {importButton}
+              <button className="btn btn-primary !rounded-full !px-6" onClick={() => setOpenCreate(true)}>
+                <Plus size={18} /> New resume
+              </button>
+            </div>
+          }
+        >
+          Keep one version for each kind of job you apply to.
+        </PageHeader>
+
+        {followUps > 0 && (
+          <Link to="/applications" className="group mb-6 flex items-center gap-3 rounded-2xl bg-highlight-soft border border-[#e8d98a] px-4 py-3 font-semibold">
+            <CalendarClock size={19} aria-hidden="true" className="shrink-0" />
+            <span>{followUps === 1 ? "1 job is" : `${followUps} jobs are`} waiting for your follow-up</span>
+            <ArrowRight size={17} aria-hidden="true" className="ml-auto shrink-0 transition-transform group-hover:translate-x-1" />
+          </Link>
+        )}
 
         {!loading && resumes.length > 0 && (
           <div className="mb-12 grid grid-cols-3 gap-3 sm:gap-4">
@@ -199,14 +237,17 @@ const Dashboard = () => {
             <div aria-hidden="true" className="absolute -right-16 -top-16 size-48 rounded-full bg-highlight/40 blur-2xl" />
             <p className="eyebrow relative">Empty desk</p>
             <h2 className="relative mt-2 text-[28px] font-extrabold">Start your <span className="accent font-normal text-[1.1em]">first</span> resume</h2>
-            <p className="mt-2 text-ink-soft">Give it a name, like "Backend developer" or "Internships 2026". You can add more versions later.</p>
-            <button className="btn btn-primary !rounded-full mt-6" onClick={() => setOpenCreate(true)}>
-              <Plus size={18} /> New resume
-            </button>
+            <p className="mt-2 text-ink-soft">Give it a name, like "Backend developer" or "Internships 2026". You can add more versions later.{ai.enabled ? " Already have one? Import the PDF or Word file." : ""}</p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <button className="btn btn-primary !rounded-full" onClick={() => setOpenCreate(true)}>
+                <Plus size={18} /> New resume
+              </button>
+              {importButton}
+            </div>
           </div>
         ) : (
-          <ul className="flex flex-wrap gap-x-8 gap-y-10">
-            <li>
+          <ul className="flex flex-wrap gap-x-4 sm:gap-x-8 gap-y-8 sm:gap-y-10">
+            <li className="max-sm:hidden">
               <button
                 onClick={() => setOpenCreate(true)}
                 className="group/new flex flex-col items-center justify-center gap-3 rounded-[4px] border-2 border-dashed border-[#c9c1b2] bg-paper/40 text-pencil hover:text-ink hover:border-ink hover:bg-paper transition-colors cursor-pointer"
@@ -219,11 +260,36 @@ const Dashboard = () => {
               </button>
             </li>
             {resumes.map((resume) => (
-              <ResumeCard key={resume.id} resume={resume} onDuplicate={handleDuplicate} onDelete={setDeleteTarget} />
+              <ResumeCard key={resume.id} resume={resume} width={cardWidth} onDuplicate={handleDuplicate} onDelete={setDeleteTarget} />
             ))}
           </ul>
         )}
+
+        {!loading && (
+          <section className="mt-16" aria-labelledby="next">
+            <h2 id="next" className="text-[24px] md:text-[28px] font-extrabold">After the <span className="accent font-normal text-[1.1em]">resume</span></h2>
+            <ul className="mt-5 grid gap-3 sm:gap-4 md:grid-cols-3">
+              {TOOLS.map(({ to, icon: Icon, title: name, text }) => (
+                <li key={to}>
+                  <Link to={to} aria-label={name} className="group panel !rounded-2xl h-full p-5 flex gap-4 hover:border-ink transition-colors">
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-highlight/70"><Icon size={18} aria-hidden="true" /></span>
+                    <span>
+                      <span className="font-display text-[18px] font-bold flex items-center gap-1.5">
+                        {name} <ArrowRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-1" />
+                      </span>
+                      <span className="block mt-0.5 text-[15px] text-ink-soft leading-snug">{text}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
+
+      <Modal isOpen={openImport} onClose={() => setOpenImport(false)} title="Import a resume">
+        <ImportResume ai={ai} onImported={fetchResumes} />
+      </Modal>
 
       <Modal isOpen={openCreate} onClose={() => setOpenCreate(false)} title="New resume">
         <form onSubmit={handleCreate} className="p-5">

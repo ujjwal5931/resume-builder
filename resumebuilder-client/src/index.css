@@ -145,6 +145,14 @@ h3,
       0 12px 28px -8px rgba(20, 33, 61, 0.18);
   }
 
+  /* Room for the bar with the main pages at the bottom of a phone */
+  @media (max-width: 1023px) {
+    body:has(.tab-bar) {
+      padding-bottom: calc(68px + env(safe-area-inset-bottom));
+      --toast-gap: calc(80px + env(safe-area-inset-bottom));
+    }
+  }
+
   /* Flat white working surface (forms, settings) */
   .panel {
     background: var(--color-paper);

@@ -5,8 +5,11 @@ import in.ujjwal.resumebuilderapi.document.User;
 import in.ujjwal.resumebuilderapi.dto.CreateResumeRequest;
 import in.ujjwal.resumebuilderapi.service.ResumeService;
 import jakarta.validation.Valid;
+import in.ujjwal.resumebuilderapi.util.WordFile;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -44,6 +47,15 @@ public class ResumeController {
     public ResponseEntity<Resume> update(@PathVariable String id, @RequestBody Resume resume,
                                          @AuthenticationPrincipal User user) {
         return ResponseEntity.ok(resumeService.updateResume(id, resume, user));
+    }
+
+    @GetMapping("/{id}/word")
+    public ResponseEntity<byte[]> word(@PathVariable String id, @AuthenticationPrincipal User user) {
+        byte[] file = WordFile.write(resumeService.getResumeById(id, user));
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(WordFile.MIME_TYPE))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"resume.docx\"")
+                .body(file);
     }
 
     @PostMapping("/{id}/duplicate")

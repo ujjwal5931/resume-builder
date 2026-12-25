@@ -120,6 +120,20 @@
             <version>1.4.10</version>
         </dependency>
 
+        <!-- Reads the text of a PDF when a resume is imported -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.8</version>
+            <exclusions>
+                <!-- Spring already brings its own version of this -->
+                <exclusion>
+                    <groupId>commons-logging</groupId>
+                    <artifactId>commons-logging</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
         <!-- Lombok: removes getters/setters boilerplate -->
         <dependency>
             <groupId>org.projectlombok</groupId>

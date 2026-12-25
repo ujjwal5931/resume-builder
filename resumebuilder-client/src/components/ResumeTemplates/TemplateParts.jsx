@@ -167,11 +167,13 @@ const Row = ({ left, right, style }) => (
   </div>
 );
 
-const Bar = ({ value = 0, color, track }) => (
-  <div style={{ height: 4, background: track, borderRadius: 2, marginTop: 3 }}>
-    <div style={{ height: 4, width: `${value}%`, background: color, borderRadius: 2 }} />
-  </div>
-);
+// No level chosen (for example after an import): no bar, because an empty one looks like "knows nothing"
+const Bar = ({ value, color, track }) =>
+  value ? (
+    <div style={{ height: 4, background: track, borderRadius: 2, marginTop: 3 }}>
+      <div style={{ height: 4, width: `${value}%`, background: color, borderRadius: 2 }} />
+    </div>
+  ) : null;
 
 // ---------------------------------------------------------------
 // Section bodies (without the heading). Templates choose the look via "variant".
