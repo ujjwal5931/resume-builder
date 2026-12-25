@@ -12,6 +12,7 @@ import { useAppContext } from "../context/AppContext";
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(false);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [needsVerification, setNeedsVerification] = useState(false);
@@ -31,7 +32,7 @@ const Login = () => {
 
     setLoading(true);
     try {
-      const response = await axiosInstance.post(API_PATHS.AUTH.LOGIN, { email, password });
+      const response = await axiosInstance.post(API_PATHS.AUTH.LOGIN, { email, password, remember });
       setUserAfterLogin(response.data);
       navigate(location.state?.from || "/dashboard", { replace: true });
     } catch (err) {
@@ -68,6 +69,14 @@ const Login = () => {
         <div className="-mt-2 mb-5 text-right">
           <Link to="/forgot-password" className="link text-[14px]">Forgot password?</Link>
         </div>
+
+        <label className="flex items-start gap-2.5 mb-5 text-[14px] cursor-pointer">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="mt-0.5 size-4 accent-ink cursor-pointer" />
+          <span>
+            <span className="font-semibold">Keep me logged in</span>
+            <span className="block text-pencil">Leave this off on a shared computer.</span>
+          </span>
+        </label>
 
         {error && (
           <div role="alert" className="mb-4 text-[14px] text-danger bg-danger/5 border border-danger/20 rounded-lg px-3 py-2.5">

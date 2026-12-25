@@ -9,6 +9,7 @@ What protects this app, how it is tested, and what is still up to you before goi
 | Access token | JWT, valid 15 minutes. Kept in browser memory only, never in localStorage. Carries issuer, type and a token version. |
 | Refresh token | Random 256-bit value in an `HttpOnly`, `SameSite=Strict` cookie limited to `/api/auth`. The server stores only its SHA-256 hash. |
 | Rotation | Every refresh issues a new refresh token. Re-using an old one (outside a 30 s grace window for two open tabs) logs out every session of that user. |
+| Automatic logout | A login ends after 30 minutes without activity (`JWT_IDLE_TIMEOUT_MINUTES`). The browser warns a minute before and saves open edits; the server refuses the login 5 minutes later at the latest. With "Keep me logged in" it lasts 7 days after the last visit (`JWT_REFRESH_EXPIRATION_DAYS`). |
 | Logout | Revokes the refresh token on the server. "Log out on all devices" and password changes bump the token version, so every old access token stops working at once. |
 | Passwords | BCrypt (strength 12). Must be 8–64 characters with upper, lower, number and symbol. Checked on server and client with the same rule. |
 | Lockout | 5 wrong passwords lock the account for 15 minutes (HTTP 423). |
@@ -30,9 +31,9 @@ What protects this app, how it is tested, and what is still up to you before goi
 
 | Suite | Command | Count |
 |---|---|---|
-| Backend (JUnit + Spring Security Test, embedded MongoDB) | `cd resumebuilderapi && ./mvnw test` | 72 |
-| Frontend (Vitest + Testing Library) | `cd resumebuilder-client && npm test` | 53 |
-| End-to-end (Playwright, real browser against the running app) | start the app, then `cd e2e && npm install && npx playwright install chromium && npm test` | 12 |
+| Backend (JUnit + Spring Security Test, embedded MongoDB) | `cd resumebuilderapi && ./mvnw test` | 77 |
+| Frontend (Vitest + Testing Library) | `cd resumebuilder-client && npm test` | 61 |
+| End-to-end (Playwright, real browser against the running app) | start the app, then `cd e2e && npm install && npx playwright install chromium && npm test` | 13 |
 
 The E2E suite signs up, verifies email, builds a resume, checks a dangerous link is refused, downloads the PDF and checks its links, shares and un-shares a public link, tries to open another user's resume, checks the refresh cookie flags, forges a payment signature, triggers the lockout and checks forgot-password doesn't reveal accounts. It deletes every `e2e-…@example.com` user it creates.
 

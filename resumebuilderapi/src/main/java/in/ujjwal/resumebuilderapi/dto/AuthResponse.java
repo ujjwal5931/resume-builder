@@ -23,5 +23,6 @@ public class AuthResponse {
     private Boolean emailVerified;
     private String token;
     private Long expiresIn; // access token lifetime in milliseconds
+    private Integer idleTimeoutMinutes; // log out after this long without activity; missing = keep logged in
     private Instant createdAt;
 }

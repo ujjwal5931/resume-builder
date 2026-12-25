@@ -164,6 +164,32 @@ test("session survives a reload, logout really ends it", async ({ page }) => {
   expect(res.status()).toBe(401);
 });
 
+test("no activity logs out after 30 minutes, unless Keep me logged in is ticked", async ({ page, request }) => {
+  const user = await apiUser(request, "idle");
+  const daysLeft = async () => {
+    const cookie = (await page.context().cookies()).find((c) => c.name === "rb_refresh");
+    return (cookie.expires - Date.now() / 1000) / 86400;
+  };
+  await page.clock.install();
+
+  await uiLogin(page, user.email);
+  expect(await daysLeft()).toBeLessThan(0.03); // about 35 minutes
+  await page.clock.fastForward("29:30");
+  await expect(page.getByText("You'll be logged out in a minute")).toBeVisible();
+  await page.clock.fastForward("01:00");
+  await page.waitForURL("**/login");
+  await expect(page.getByText("You were logged out because there was no activity.")).toBeVisible();
+
+  await page.getByLabel("Email").fill(user.email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Keep me logged in").check();
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.waitForURL("**/dashboard");
+  expect(await daysLeft()).toBeGreaterThan(6.9);
+  await page.clock.fastForward("02:00:00");
+  await expect(page).toHaveURL(/dashboard/);
+});
+
 test("payment: forged signature is refused, valid one unlocks Premium", async ({ page, request }) => {
   test.skip(!RAZORPAY_SECRET, "RAZORPAY_KEY_SECRET not configured");
   const user = await apiUser(request, "payer");

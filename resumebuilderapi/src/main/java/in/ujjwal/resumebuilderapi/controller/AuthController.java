@@ -121,8 +121,10 @@ public class AuthController {
 
     @PutMapping("/password")
     public ResponseEntity<AuthResponse> changePassword(@AuthenticationPrincipal User user,
-                                                       @Valid @RequestBody ChangePasswordRequest request) {
-        return withSession(authService.changePassword(user, request.getCurrentPassword(), request.getNewPassword()));
+                                                       @Valid @RequestBody ChangePasswordRequest request,
+                                                       @CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken) {
+        return withSession(authService.changePassword(
+                user, request.getCurrentPassword(), request.getNewPassword(), refreshToken));
     }
 
     // ---------- profile / account ----------
@@ -149,7 +151,7 @@ public class AuthController {
     // ---------- helpers ----------
     private ResponseEntity<AuthResponse> withSession(AuthService.Session session) {
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, refreshCookie(session.refreshToken(), refreshTokenService.lifetime()).toString())
+                .header(HttpHeaders.SET_COOKIE, refreshCookie(session.refreshToken(), refreshTokenService.lifetime(session.remember())).toString())
                 .body(session.body());
     }
 
