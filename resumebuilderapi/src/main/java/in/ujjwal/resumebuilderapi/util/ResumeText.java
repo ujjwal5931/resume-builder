@@ -28,9 +28,9 @@ public record ResumeText(String full, String work, List<String> skills, int mont
     public static final int MAX_CHARS = 8000;
 
     private static final Pattern EMAIL = Pattern.compile("[^\\s@<>()]+@[^\\s@<>()]+\\.[^\\s@<>()]+");
-    private static final Pattern LINK = Pattern.compile(
+    static final Pattern LINK = Pattern.compile(
             "(?i)\\b(?:https?://|www\\.)\\S+|\\b[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,}/\\S+");
-    private static final Pattern PHONE = Pattern.compile("(?<![\\w.])\\+?\\(?\\d(?:[\\s()-]{0,2}\\d){9,14}(?!\\w)");
+    static final Pattern PHONE = Pattern.compile("(?<![\\w.])\\+?\\(?\\d(?:[\\s()-]{0,2}\\d){9,14}(?!\\w)");
     private static final Pattern OUR_TAGS = Pattern.compile("(?i)</?\\s*(?:resume|job|text|answer)\\s*>");
 
     public static ResumeText of(Resume resume, YearMonth now) {

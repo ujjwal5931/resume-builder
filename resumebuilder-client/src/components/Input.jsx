@@ -2,9 +2,12 @@ import { useId, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
 // One labelled field. Works for text, email, password, month and textarea.
-const Input = ({ value, onChange, label, placeholder, type = "text", textarea = false, hint, error, rows = 4, autoComplete, maxLength, name }) => {
+const Input = ({ value, onChange, label, placeholder, type = "text", textarea = false, hint: givenHint, error, rows = 4, autoComplete, maxLength, name }) => {
   const [showPassword, setShowPassword] = useState(false);
   const id = useId();
+  // A month field shows nothing for a date with only a year (common after an import), so say it below
+  const onlyYear = type === "month" && /^\d{4}$/.test(value || "");
+  const hint = onlyYear ? `Your resume says ${value}. Pick a month to change it.` : givenHint;
   const hintId = hint || error ? `${id}-hint` : undefined;
 
   return (

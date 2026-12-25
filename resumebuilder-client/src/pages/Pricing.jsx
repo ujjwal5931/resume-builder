@@ -8,8 +8,8 @@ import { API_PATHS } from "../util/apiPaths";
 import { getErrorMessage } from "../util/helper";
 import { useAppContext } from "../context/AppContext";
 
-const FREE = ["Classic and Sidebar layouts", "Unlimited resumes", "ATS check and job matching", "PDF download, email and share link"];
-const PREMIUM = ["Everything in Free", "Modern, Minimal and Executive layouts", "Pay once, keep it forever"];
+const FREE = ["Classic and Sidebar layouts", "Up to 50 resumes", "ATS check and job matching", "PDF and Word download, email and share link", "Job tracker, cover letters and interview practice"];
+const PREMIUM = ["Everything in Free", "Modern, Minimal and Executive layouts", "More AI requests a day", "Pay once, keep it forever"];
 
 const RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY_ID || "";
 

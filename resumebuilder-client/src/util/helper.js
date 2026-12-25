@@ -1,5 +1,3 @@
-import html2canvas from "html2canvas-pro";
-import { jsPDF } from "jspdf";
 import { addLinks, addTextLayer, collectTextLines, drawPage, planPages } from "./resumePdf";
 
 export const validateEmail = (email) => {
@@ -35,12 +33,6 @@ export const getErrorMessage = (error, fallback = "Something went wrong") => {
   return data?.message || fallback;
 };
 
-// Turn an HTML element into a PNG data URL (used for the dashboard thumbnail)
-export const captureElementAsImage = async (element) => {
-  const canvas = await html2canvas(element, { scale: 1, useCORS: true, backgroundColor: "#ffffff" });
-  return canvas.toDataURL("image/png");
-};
-
 export const dataURLtoFile = (dataUrl, fileName) => {
   const parts = dataUrl.split(",");
   const mime = parts[0].match(/:(.*?);/)[1];
@@ -54,11 +46,18 @@ export const dataURLtoFile = (dataUrl, fileName) => {
   return new File([bytes], fileName, { type: mime });
 };
 
+// These two are large, so they are only loaded when someone makes a PDF
+const loadPdfTools = async () => {
+  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
+  return { html2canvas, jsPDF };
+};
+
 const PAGE_MARGIN_MM = 10; // space around a page break when the resume needs more than one page
 
 // Client-side PDF: draw the resume onto a canvas, cut it into A4 pages between two lines,
 // then add the real text (invisible) and the links on top.
 export const generatePdfBlob = async (element) => {
+  const { html2canvas, jsPDF } = await loadPdfTools();
   const pdf = new jsPDF("p", "mm", "a4");
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();

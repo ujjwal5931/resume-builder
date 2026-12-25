@@ -27,6 +27,7 @@ export const API_PATHS = {
     UPLOAD_IMAGES: (id) => `/api/resumes/${id}/upload-images`,
     DELETE: (id) => `/api/resumes/${id}`,
     VERSIONS: (id) => `/api/resumes/${id}/versions`,
+    WORD: (id) => `/api/resumes/${id}/word`,
     RESTORE: (id, versionId) => `/api/resumes/${id}/versions/${versionId}/restore`,
   },
   PUBLIC: {
@@ -44,6 +45,7 @@ export const API_PATHS = {
   AI: {
     ALLOWANCE: "/api/ai/allowance",
     JOB_MATCH: "/api/ai/job-match",
+    IMPORT: "/api/ai/import",
     IMPROVE: "/api/ai/improve",
     COVER_LETTER: "/api/ai/cover-letter",
     INTERVIEWS: "/api/ai/interviews",

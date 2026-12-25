@@ -27,11 +27,12 @@ resume-builder/
 - **ATS check:** a score out of 100 with plain-language tips (wrong dates, repeated verbs and long points are pointed out too), plus keyword match against a pasted job description.
 - **AI job match (optional):** reads a job description, looks for each requirement in the resume and shows the line that proves it. The AI only lists and quotes; the server checks every quote and calculates the score. Shown only when `GROQ_API_KEY` is set.
 - **AI wording (optional):** suggests clearer text for the summary, a job or a project, and warns about numbers and tools that were not in your text. Nothing changes until you choose a suggestion, and it can be undone.
+- **Import (optional AI):** makes a new resume from a PDF or Word file. The server finds the contact details itself, the AI sorts the rest, and anything that is not in the file is left out.
 - **Older copies:** a copy of the resume is kept when you come back to edit after a break and before an AI suggestion is used. Up to 20 per resume, any of them can be restored.
 - **Applications:** every job you saved or applied to, by status, with dates, notes, the resume you used and a reminder when a follow-up is due.
 - **Cover letters:** write one yourself or let the AI make a first draft from your resume and the job, then copy it or download a PDF.
 - **Interview practice (optional AI):** eight questions made from the job and your resume, with feedback on the answers you write.
-- **Sharing:** public read-only link with a view count that can be turned off at any time; PDF download with real, selectable text and working links; email the PDF from the app.
+- **Sharing:** public read-only link with a view count that can be turned off at any time; PDF download with real, selectable text and working links; Word (.docx) download with a simple one-column layout you can edit; email the PDF from the app.
 - **Payments:** one-time Premium upgrade through Razorpay Standard Checkout with server-side signature verification.
 
 ## Screenshots
@@ -81,7 +82,7 @@ You need **JDK 21+**, **Node.js 20+** and **MongoDB** (local, or a free Atlas cl
 | Cloudinary | Profile photos | cloud name, API key, API secret |
 | Brevo (or Gmail) | Emails | SMTP login and key for local use, an API key (`xkeysib-…`) for hosting, and a verified sender address |
 | Razorpay | Premium upgrade | Test Mode key id (`rzp_test_…`) and secret |
-| Groq (optional) | AI job match, wording, cover letters, interview practice | API key from console.groq.com/keys, as `GROQ_API_KEY` |
+| Groq (optional) | AI job match, wording, cover letters, interview practice, import | API key from console.groq.com/keys, as `GROQ_API_KEY` |
 
 **2. Backend settings.** Copy `resumebuilderapi/backend.env.example` to `resumebuilderapi/backend.env` and fill it in. `JWT_SECRET` must be at least 32 characters.
 
@@ -101,9 +102,9 @@ In development the frontend calls `/api/...` on its own address and Vite forward
 ## Tests
 
 ```bash
-cd resumebuilderapi && ./mvnw test        # 116 backend tests (embedded MongoDB)
-cd resumebuilder-client && npm test        # 81 frontend tests (Vitest + Testing Library)
-cd e2e && npm install && npx playwright install chromium && npm test   # 17 browser tests, app must be running
+cd resumebuilderapi && ./mvnw test        # 125 backend tests (embedded MongoDB)
+cd resumebuilder-client && npm test        # 89 frontend tests (Vitest + Testing Library)
+cd e2e && npm install && npx playwright install chromium && npm test   # 18 browser tests, app must be running
 ```
 
 See [SECURITY.md](SECURITY.md) for what the tests cover and the dependency scan results.
@@ -123,6 +124,7 @@ See [SECURITY.md](SECURITY.md) for what the tests cover and the dependency scan 
 | POST / GET | `/api/resumes` | JWT |
 | GET / PUT / DELETE | `/api/resumes/{id}` | JWT |
 | POST | `/api/resumes/{id}/duplicate` | JWT |
+| GET | `/api/resumes/{id}/word` | JWT |
 | PUT | `/api/resumes/{id}/share` | JWT |
 | PUT | `/api/resumes/{id}/upload-images` | JWT |
 | GET | `/api/public/resumes/{shareId}` | public |
@@ -132,6 +134,7 @@ See [SECURITY.md](SECURITY.md) for what the tests cover and the dependency scan 
 | POST | `/api/email/send-resume` | JWT |
 | GET | `/api/ai/allowance` | JWT |
 | POST | `/api/ai/job-match`, `/improve`, `/cover-letter` | JWT |
+| POST | `/api/ai/import` | JWT |
 | GET / POST | `/api/ai/interviews` | JWT |
 | POST | `/api/ai/interviews/{id}/answers/{index}` | JWT |
 | DELETE | `/api/ai/interviews/{id}` | JWT |

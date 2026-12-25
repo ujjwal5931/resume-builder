@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { ChevronLeft, Download, Eye, History, Link2, Mail, PanelLeftClose, PanelLeftOpen, Pencil } from "lucide-react";
+import { Check, ChevronLeft, Download, Eye, FileType2, History, Link2, Mail, PanelLeftClose, PanelLeftOpen, Pencil } from "lucide-react";
 
 import Navbar from "../components/Navbar.jsx";
 import Modal from "../components/Modal.jsx";
+import MoreMenu from "../components/MoreMenu.jsx";
 import Spinner from "../components/Spinner.jsx";
 import EmailResumeModal from "../components/EmailResumeModal.jsx";
 import RenderResume from "../components/ResumeTemplates/RenderResume.jsx";
@@ -21,6 +22,8 @@ import axiosInstance from "../util/axiosConfig";
 import { API_PATHS } from "../util/apiPaths";
 import { generatePdfBlob, getErrorMessage } from "../util/helper";
 import { analyzeResume } from "../util/ats";
+import { saveBlob } from "../util/saveBlob";
+import { isFilled } from "../util/sections";
 import { timeAgo } from "../util/time";
 import { useAutosave, waitForPendingSaves } from "../util/useAutosave";
 import { useAi } from "../util/useAi";
@@ -33,7 +36,7 @@ const STEPS = [
   { id: "skills", label: "Skills" },
   { id: "projects", label: "Projects" },
   { id: "certs", label: "Certifications" },
-  { id: "extras", label: "Languages and interests" },
+  { id: "extras", label: "Languages and interests", short: "Languages" },
 ];
 
 const PAGE_RATIO = 1131 / 800; // A4 height / width
@@ -65,6 +68,7 @@ const EditResume = () => {
 
   const [photoUploading, setPhotoUploading] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [makingWord, setMakingWord] = useState(false);
   const [openEmail, setOpenEmail] = useState(false);
   const [openShare, setOpenShare] = useState(false);
   const [openHistory, setOpenHistory] = useState(false);
@@ -169,17 +173,25 @@ const EditResume = () => {
     setDownloading(true);
     try {
       const blob = await generatePdfBlob(fullResumeRef.current);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${(resume.title || "resume").replace(/[^A-Za-z0-9 ._-]/g, "")}.pdf`;
-      a.click();
-      URL.revokeObjectURL(url);
+      saveBlob(blob, resume.title, "pdf");
     } catch (err) {
       console.error(err);
       toast.error("Couldn't create the PDF. Try again.");
     } finally {
       setDownloading(false);
+    }
+  };
+
+  const handleWord = async () => {
+    setMakingWord(true);
+    try {
+      if (!(await saveNow())) return; // the server makes the file from what is saved; the toolbar shows the error
+      const res = await axiosInstance.get(API_PATHS.RESUME.WORD(resumeId), { responseType: "blob" });
+      saveBlob(res.data, resume.title, "docx");
+    } catch {
+      toast.error("Couldn't create the Word file. Try again.");
+    } finally {
+      setMakingWord(false);
     }
   };
 
@@ -251,18 +263,32 @@ const EditResume = () => {
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button className="btn btn-secondary btn-sm !rounded-full" onClick={() => setOpenHistory(true)} aria-label="Older copies" title="Older copies">
+            <button className="btn btn-secondary btn-sm !rounded-full max-sm:hidden" onClick={() => setOpenHistory(true)} aria-label="Older copies" title="Older copies">
               <History size={16} />
             </button>
-            <button className="btn btn-secondary btn-sm !rounded-full" onClick={() => setOpenShare(true)} aria-label={resume.shared ? "Shared" : "Share"}>
-              <Link2 size={16} /> <span className="hidden sm:inline">{resume.shared ? "Shared" : "Share"}</span>
+            <button className="btn btn-secondary btn-sm !rounded-full max-sm:hidden" onClick={() => setOpenShare(true)} aria-label={resume.shared ? "Shared" : "Share"}>
+              <Link2 size={16} /> {resume.shared ? "Shared" : "Share"}
             </button>
-            <button className="btn btn-secondary btn-sm !rounded-full" onClick={() => setOpenEmail(true)} aria-label="Email">
-              <Mail size={16} /> <span className="hidden sm:inline">Email</span>
+            <button className="btn btn-secondary btn-sm !rounded-full max-sm:hidden" onClick={() => setOpenEmail(true)}>
+              <Mail size={16} /> Email
+            </button>
+            <button className="btn btn-secondary btn-sm !rounded-full max-sm:hidden" onClick={handleWord} disabled={makingWord} title="A simple one-column Word file you can edit">
+              {makingWord ? <Spinner size={16} label="Preparing the Word file" /> : <FileType2 size={16} />} Word
             </button>
             <button className="btn btn-primary btn-sm !rounded-full !px-4" onClick={handleDownload} disabled={downloading}>
               {downloading ? <Spinner size={16} label="Preparing PDF" /> : <Download size={16} />} PDF
             </button>
+            {/* phones: the rest of the actions, so the name of the resume has room */}
+            <MoreMenu
+              className="sm:hidden"
+              label="More actions"
+              items={[
+                { label: "Download Word file", icon: FileType2, onClick: handleWord, disabled: makingWord },
+                { label: resume.shared ? "Shared link" : "Share a link", icon: Link2, onClick: () => setOpenShare(true) },
+                { label: "Email it", icon: Mail, onClick: () => setOpenEmail(true) },
+                { label: "Older copies", icon: History, onClick: () => setOpenHistory(true) },
+              ]}
+            />
           </div>
         </div>
 
@@ -296,26 +322,30 @@ const EditResume = () => {
           <div className="border-b border-rule flex items-start gap-1 px-2 py-2">
             <nav className="flex-1 min-w-0" aria-label="Sections">
               <ol className="flex flex-nowrap overflow-x-auto lg:flex-wrap gap-1 [scrollbar-width:none]">
-                {STEPS.map((s, i) => (
-                  <li key={s.id}>
-                    <button
-                      onClick={() => setStep(i)}
-                      aria-current={i === step ? "step" : undefined}
-                      className={`inline-flex items-center gap-1.5 pl-1 pr-3 py-1 rounded-full text-[14px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-                        i === step ? "bg-ink text-white" : i < step ? "text-ink hover:bg-desk" : "text-pencil hover:text-ink hover:bg-desk"
-                      }`}
-                    >
-                      <span
-                        className={`inline-flex size-6 items-center justify-center rounded-full text-[12px] font-mono ${
-                          i === step ? "bg-highlight text-ink" : i < step ? "bg-ok/15 text-ok" : "bg-desk"
+                {STEPS.map((s, i) => {
+                  const filled = isFilled(s.id, resume);
+                  return (
+                    <li key={s.id}>
+                      <button
+                        onClick={() => setStep(i)}
+                        aria-current={i === step ? "step" : undefined}
+                        aria-label={`${i + 1} ${s.label}${filled ? ", filled in" : ""}`}
+                        className={`inline-flex items-center gap-1 pl-1 pr-2.5 py-1 rounded-full text-[13.5px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                          i === step ? "bg-ink text-white" : "text-ink-soft hover:text-ink hover:bg-desk"
                         }`}
                       >
-                        {i + 1}
-                      </span>
-                      {s.label}
-                    </button>
-                  </li>
-                ))}
+                        <span
+                          className={`inline-flex size-[22px] items-center justify-center rounded-full text-[12px] font-mono ${
+                            i === step ? "bg-highlight text-ink" : filled ? "bg-ok/15 text-ok" : "bg-desk text-pencil"
+                          }`}
+                        >
+                          {filled ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : i + 1}
+                        </span>
+                        {s.short || s.label}
+                      </button>
+                    </li>
+                  );
+                })}
               </ol>
             </nav>
             <button

@@ -7,7 +7,8 @@ const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), dele
 vi.mock("../util/axiosConfig", () => ({ default: http }));
 vi.mock("../components/Navbar.jsx", () => ({ default: () => null }));
 
-import Applications, { today } from "../pages/Applications.jsx";
+import Applications from "../pages/Applications.jsx";
+import { today } from "../util/applications";
 import CoverLetters from "../pages/CoverLetters.jsx";
 import InterviewPrep from "../pages/InterviewPrep.jsx";
 import HistoryModal from "../pages/editor/HistoryModal.jsx";

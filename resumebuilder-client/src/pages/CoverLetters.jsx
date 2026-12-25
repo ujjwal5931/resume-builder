@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { Copy, Download, Plus, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 import Navbar from "../components/Navbar.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 import Modal from "../components/Modal.jsx";
 import Input from "../components/Input.jsx";
 import Spinner from "../components/Spinner.jsx";
@@ -145,12 +146,10 @@ const CoverLetters = () => {
     <div className="min-h-screen">
       <Navbar />
       <main className="max-w-[1320px] mx-auto px-4 md:px-6 py-8 md:py-12">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-[34px] md:text-[42px] font-extrabold leading-tight">Cover letters</h1>
-            <p className="text-ink-soft mt-1">One for each job. Changes save by themselves; copy it or download a PDF when it is ready.</p>
-          </div>
-          {letters && (
+        <PageHeader
+          eyebrow="Your job search"
+          title={<>Cover <span className="accent font-normal text-[1.1em]">letters</span></>}
+          actions={letters && (
             <div className="flex flex-wrap gap-2">
               {ai.enabled && (
                 <button type="button" className="btn btn-primary !rounded-full" onClick={() => setOpenAi(true)}>
@@ -162,7 +161,9 @@ const CoverLetters = () => {
               </button>
             </div>
           )}
-        </div>
+        >
+          One for each job. Changes save by themselves; copy it or download a PDF when it is ready.
+        </PageHeader>
 
         {error && <p role="alert" className="text-danger">{error}</p>}
         {!letters && !error && <div className="py-24 flex justify-center"><Spinner label="Loading letters" /></div>}

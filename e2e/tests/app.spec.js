@@ -203,6 +203,32 @@ test("download a PDF with clickable links", async ({ page }) => {
   expect(pdf.toString("latin1")).toContain(hex);
 });
 
+test("Word download, then the same file imported as a new resume (the AI answer is a fake)", async ({ page }) => {
+  await uiLogin(page, email);
+  await page.goto(resumeUrl);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Word", exact: true }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/\.docx$/);
+  const file = readFileSync(await download.path());
+  expect(file.subarray(0, 2).toString()).toBe("PK");
+
+  await page.route("**/api/ai/allowance", (route) => route.fulfill({ json: { enabled: true, used: 0, limit: 3 } }));
+  const notes = ["Compare each section with your file."];
+  await page.route("**/api/ai/import", (route) =>
+    route.fulfill({ status: 201, json: { resumeId: resumeUrl.split("/resume/")[1], notes, allowance: { enabled: true, used: 1, limit: 3 } } })
+  );
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Import a file" }).click();
+  await page.getByLabel("Resume file").setInputFiles({ name: "My CV.docx", mimeType: "application/zip", buffer: file });
+  await page.getByLabel(/Send the text of this file/).check();
+  await page.getByRole("button", { name: "Import resume" }).click();
+  await expect(page.getByText(notes[0])).toBeVisible();
+  await page.getByRole("link", { name: /Open and check it/ }).click();
+  await expect(page).toHaveURL(resumeUrl);
+});
+
 test("the last edit is kept when leaving the editor straight after typing", async ({ page }) => {
   await uiLogin(page, email);
   await page.goto(resumeUrl);
