@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "jobTitle",
+    "paragraphs"
+  ],
+  "properties": {
+    "jobTitle": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "paragraphs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

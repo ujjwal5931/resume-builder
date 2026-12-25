@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { ChevronLeft, Download, Eye, Link2, Mail, PanelLeftClose, PanelLeftOpen, Pencil } from "lucide-react";
+import { ChevronLeft, Download, Eye, History, Link2, Mail, PanelLeftClose, PanelLeftOpen, Pencil } from "lucide-react";
 
 import Navbar from "../components/Navbar.jsx";
 import Modal from "../components/Modal.jsx";
@@ -11,6 +11,8 @@ import RenderResume from "../components/ResumeTemplates/RenderResume.jsx";
 import DesignPanel from "./editor/DesignPanel.jsx";
 import AtsPanel from "./editor/AtsPanel.jsx";
 import ShareModal from "./editor/ShareModal.jsx";
+import HistoryModal from "./editor/HistoryModal.jsx";
+import ImproveText from "./editor/ImproveText.jsx";
 import {
   CertificationsForm, ContactForm, EducationForm, ExtrasForm, ProfileForm, ProjectsForm, SkillsForm, WorkForm,
 } from "./editor/SectionForms.jsx";
@@ -21,6 +23,7 @@ import { generatePdfBlob, getErrorMessage } from "../util/helper";
 import { analyzeResume } from "../util/ats";
 import { timeAgo } from "../util/time";
 import { useAutosave, waitForPendingSaves } from "../util/useAutosave";
+import { useAi } from "../util/useAi";
 
 const STEPS = [
   { id: "profile", label: "About you" },
@@ -64,6 +67,8 @@ const EditResume = () => {
   const [downloading, setDownloading] = useState(false);
   const [openEmail, setOpenEmail] = useState(false);
   const [openShare, setOpenShare] = useState(false);
+  const [openHistory, setOpenHistory] = useState(false);
+  const ai = useAi();
 
   // ---------- load ----------
   useEffect(() => {
@@ -196,6 +201,11 @@ const EditResume = () => {
   }
 
   const stepId = STEPS[step].id;
+
+  // Shown under a text field; nothing when the server has no AI
+  const improve = (section, text, onUse) =>
+    ai.enabled && <ImproveText ai={ai} resumeId={resumeId} section={section} text={text} saveNow={saveNow} onUse={onUse} />;
+
   const statusText =
     saveState.status === "saving" ? "Saving…"
       : saveState.status === "unsaved" ? "Unsaved changes"
@@ -241,6 +251,9 @@ const EditResume = () => {
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <button className="btn btn-secondary btn-sm !rounded-full" onClick={() => setOpenHistory(true)} aria-label="Older copies" title="Older copies">
+              <History size={16} />
+            </button>
             <button className="btn btn-secondary btn-sm !rounded-full" onClick={() => setOpenShare(true)} aria-label={resume.shared ? "Shared" : "Share"}>
               <Link2 size={16} /> <span className="hidden sm:inline">{resume.shared ? "Shared" : "Share"}</span>
             </button>
@@ -321,13 +334,13 @@ const EditResume = () => {
 
           <div className="flex-1 min-h-0 overflow-y-auto p-5 md:p-7">
             {stepId === "profile" && (
-              <ProfileForm data={resume.profileInfo} update={updateSection("profileInfo")} onPhoto={handlePhoto} photoUploading={photoUploading} />
+              <ProfileForm data={resume.profileInfo} update={updateSection("profileInfo")} onPhoto={handlePhoto} photoUploading={photoUploading} improve={improve} />
             )}
             {stepId === "contact" && <ContactForm data={resume.contactInfo} update={updateSection("contactInfo")} />}
-            {stepId === "work" && <WorkForm items={resume.workExperience} list={listOf("workExperience")} />}
+            {stepId === "work" && <WorkForm items={resume.workExperience} list={listOf("workExperience")} improve={improve} />}
             {stepId === "education" && <EducationForm items={resume.education} list={listOf("education")} />}
             {stepId === "skills" && <SkillsForm items={resume.skills} list={listOf("skills")} />}
-            {stepId === "projects" && <ProjectsForm items={resume.projects} list={listOf("projects")} />}
+            {stepId === "projects" && <ProjectsForm items={resume.projects} list={listOf("projects")} improve={improve} />}
             {stepId === "certs" && <CertificationsForm items={resume.certifications} list={listOf("certifications")} />}
             {stepId === "extras" && (
               <ExtrasForm languages={resume.languages} interests={resume.interests} langList={listOf("languages")} interestList={listOf("interests")} />
@@ -447,6 +460,8 @@ const EditResume = () => {
       <div style={{ position: "fixed", left: -10000, top: 0 }} aria-hidden="true">
         <RenderResume ref={fullResumeRef} templateId={resume.template?.theme} resumeData={resume} colorPalette={resume.template?.colorPalette} />
       </div>
+
+      <HistoryModal isOpen={openHistory} onClose={() => setOpenHistory(false)} resumeId={resumeId} saveNow={saveNow} onRestored={load} />
 
       <ShareModal
         isOpen={openShare}

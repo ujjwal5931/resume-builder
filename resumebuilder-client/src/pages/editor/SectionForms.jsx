@@ -75,7 +75,7 @@ const two = "grid grid-cols-1 sm:grid-cols-2 gap-x-4";
 // The sections
 // ---------------------------------------------------------------
 
-export const ProfileForm = ({ data, update, onPhoto, photoUploading }) => (
+export const ProfileForm = ({ data, update, onPhoto, photoUploading, improve }) => (
   <div>
     <SectionHeader title="About you" help="Your name, the role you want, and a short summary." />
     <ProfilePhotoSelector
@@ -99,6 +99,7 @@ export const ProfileForm = ({ data, update, onPhoto, photoUploading }) => (
       placeholder="Final-year B.Tech student who builds Spring Boot services. Built a payments module used by 3,000 students during an internship…"
       hint="2 to 4 sentences: what you do, one result you're proud of, and what you're looking for."
     />
+    {improve?.("summary", data?.summary, (v) => update("summary", v))}
   </div>
 );
 
@@ -118,7 +119,7 @@ export const ContactForm = ({ data, update }) => (
   </div>
 );
 
-export const WorkForm = ({ items, list }) => (
+export const WorkForm = ({ items, list, improve }) => (
   <div>
     <SectionHeader title="Experience" help="Jobs and internships, most recent first. Leave the end date empty if you still work there." />
     <ItemList
@@ -144,6 +145,7 @@ export const WorkForm = ({ items, list }) => (
             placeholder={"- Built a refund service handling 1,200 requests a day\n- Cut report time from 40s to 6s"}
             hint="One point per line, starting with a verb. Add numbers where you can."
           />
+          {improve?.("workExperience", item.description, (v) => list.update(i, "description", v))}
         </>
       )}
     />
@@ -190,7 +192,7 @@ export const SkillsForm = ({ items, list }) => (
   </div>
 );
 
-export const ProjectsForm = ({ items, list }) => (
+export const ProjectsForm = ({ items, list, improve }) => (
   <div>
     <SectionHeader title="Projects" help="What you built, the tech you used, and a link people can open." />
     <ItemList
@@ -210,6 +212,7 @@ export const ProjectsForm = ({ items, list }) => (
             maxLength={3000}
             placeholder={"- Full-stack app with React, Spring Boot and MongoDB\n- JWT login with refresh tokens"}
           />
+          {improve?.("projects", item.description, (v) => list.update(i, "description", v))}
           <div className={two}>
             <Input value={item.github} onChange={(v) => list.update(i, "github", v)} label="GitHub link" placeholder="github.com/you/project" />
             <Input value={item.liveDemo} onChange={(v) => list.update(i, "liveDemo", v)} label="Live demo link" placeholder="project.you.dev" />

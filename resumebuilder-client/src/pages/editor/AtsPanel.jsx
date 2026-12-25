@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { Check, X } from "lucide-react";
-import { analyzeResume, scoreLabel } from "../../util/ats";
+import { analyzeResume, extraTips, scoreLabel } from "../../util/ats";
 import JobMatchPanel from "./JobMatchPanel.jsx";
 
 // Shows the ATS score, what to fix, and (optionally) keyword match against a job description
 const AtsPanel = ({ resume, saveNow }) => {
   const [jobDescription, setJobDescription] = useState("");
   const { score, checks, match } = useMemo(() => analyzeResume(resume, jobDescription), [resume, jobDescription]);
+  const tips = useMemo(() => extraTips(resume), [resume]);
   const failing = checks.filter((c) => !c.passed);
   const passing = checks.filter((c) => c.passed);
 
@@ -36,6 +37,16 @@ const AtsPanel = ({ resume, saveNow }) => {
                 </div>
               </li>
             ))}
+          </ul>
+        </section>
+      )}
+
+      {tips.length > 0 && (
+        <section className="mt-7">
+          <h3 className="text-[17px] font-bold">Also worth a look</h3>
+          <p className="text-[14px] text-pencil mb-2">These don't change the score.</p>
+          <ul className="flex flex-col gap-1.5 list-disc pl-5 text-[15px] text-ink-soft">
+            {tips.map((t) => <li key={t}>{t}</li>)}
           </ul>
         </section>
       )}

@@ -12,6 +12,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -48,6 +49,31 @@ public class ResumeController {
     @PostMapping("/{id}/duplicate")
     public ResponseEntity<Resume> duplicate(@PathVariable String id, @AuthenticationPrincipal User user) {
         return ResponseEntity.status(HttpStatus.CREATED).body(resumeService.duplicateResume(id, user));
+    }
+
+    public record VersionSummary(String id, String reason, Instant createdAt) {
+    }
+
+    @GetMapping("/{id}/versions")
+    public ResponseEntity<List<VersionSummary>> versions(@PathVariable String id, @AuthenticationPrincipal User user) {
+        return ResponseEntity.ok(resumeService.versions(id, user).stream()
+                .map(v -> new VersionSummary(v.getId(), v.getReason(), v.getCreatedAt())).toList());
+    }
+
+    /** Body: { "beforeAi": true } when the copy is made because an AI suggestion is about to be used. */
+    @PostMapping("/{id}/versions")
+    public ResponseEntity<List<VersionSummary>> saveVersion(@PathVariable String id,
+                                                            @RequestBody Map<String, Boolean> body,
+                                                            @AuthenticationPrincipal User user) {
+        boolean beforeAi = Boolean.TRUE.equals(body.get("beforeAi"));
+        resumeService.saveVersion(id, beforeAi ? "Before an AI suggestion" : "Saved by you", user);
+        return versions(id, user);
+    }
+
+    @PostMapping("/{id}/versions/{versionId}/restore")
+    public ResponseEntity<Resume> restoreVersion(@PathVariable String id, @PathVariable String versionId,
+                                                 @AuthenticationPrincipal User user) {
+        return ResponseEntity.ok(resumeService.restoreVersion(id, versionId, user));
     }
 
     /** Body: { "enabled": true } to turn the public link on, false to turn it off. */

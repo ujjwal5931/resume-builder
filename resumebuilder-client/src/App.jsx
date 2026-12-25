@@ -8,6 +8,9 @@ import ForgotPassword from "./pages/ForgotPassword.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import EditResume from "./pages/EditResume.jsx";
+import Applications from "./pages/Applications.jsx";
+import CoverLetters from "./pages/CoverLetters.jsx";
+import InterviewPrep from "./pages/InterviewPrep.jsx";
 import Pricing from "./pages/Pricing.jsx";
 import Profile from "./pages/Profile.jsx";
 import PublicResume from "./pages/PublicResume.jsx";
@@ -28,6 +31,9 @@ const App = () => {
 
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/resume/:resumeId" element={<ProtectedRoute><EditResume /></ProtectedRoute>} />
+        <Route path="/applications" element={<ProtectedRoute><Applications /></ProtectedRoute>} />
+        <Route path="/cover-letters" element={<ProtectedRoute><CoverLetters /></ProtectedRoute>} />
+        <Route path="/interview" element={<ProtectedRoute><InterviewPrep /></ProtectedRoute>} />
         <Route path="/pricing" element={<ProtectedRoute><Pricing /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
 

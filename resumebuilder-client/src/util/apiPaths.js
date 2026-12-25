@@ -26,6 +26,8 @@ export const API_PATHS = {
     SHARE: (id) => `/api/resumes/${id}/share`,
     UPLOAD_IMAGES: (id) => `/api/resumes/${id}/upload-images`,
     DELETE: (id) => `/api/resumes/${id}`,
+    VERSIONS: (id) => `/api/resumes/${id}/versions`,
+    RESTORE: (id, versionId) => `/api/resumes/${id}/versions/${versionId}/restore`,
   },
   PUBLIC: {
     HEALTH: "/api/public/health",
@@ -42,6 +44,19 @@ export const API_PATHS = {
   AI: {
     ALLOWANCE: "/api/ai/allowance",
     JOB_MATCH: "/api/ai/job-match",
+    IMPROVE: "/api/ai/improve",
+    COVER_LETTER: "/api/ai/cover-letter",
+    INTERVIEWS: "/api/ai/interviews",
+    INTERVIEW: (id) => `/api/ai/interviews/${id}`,
+    ANSWER: (id, index) => `/api/ai/interviews/${id}/answers/${index}`,
+  },
+  LETTERS: {
+    ALL: "/api/cover-letters",
+    ONE: (id) => `/api/cover-letters/${id}`,
+  },
+  APPLICATIONS: {
+    ALL: "/api/applications",
+    ONE: (id) => `/api/applications/${id}`,
   },
   EMAIL: {
     SEND_RESUME: "/api/email/send-resume",

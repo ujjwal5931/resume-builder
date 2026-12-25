@@ -15,7 +15,23 @@ const Modal = ({ isOpen, onClose, title, children, actions, wide = false }) => {
   // Runs once each time the dialog opens
   useEffect(() => {
     if (!isOpen) return undefined;
-    const onKey = (e) => e.key === "Escape" && onCloseRef.current();
+    const onKey = (e) => {
+      if (e.key === "Escape") onCloseRef.current();
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      // Tab goes round inside the dialog, not to the page behind it
+      const items = [...dialogRef.current.querySelectorAll("a[href], button, input, textarea, select")].filter((el) => !el.disabled);
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const inside = dialogRef.current.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
     const previous = document.activeElement;
     // Put the cursor in the first field if there is one, otherwise on the dialog itself

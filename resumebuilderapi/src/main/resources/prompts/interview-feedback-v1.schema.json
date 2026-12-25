@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "good",
+    "improve"
+  ],
+  "properties": {
+    "good": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "improve": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

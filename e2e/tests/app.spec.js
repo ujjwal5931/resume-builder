@@ -113,6 +113,80 @@ test("AI job match: asks first, then shows the evidence (the AI is replaced by a
   await expect(page.getByText("2 of 3 left today")).toBeVisible();
 });
 
+test("AI wording: nothing changes until it is chosen, and an older copy can be restored", async ({ page }) => {
+  await page.route("**/api/ai/allowance", (route) => route.fulfill({ json: { enabled: true, used: 0, limit: 3 } }));
+  await page.route("**/api/ai/improve", (route) =>
+    route.fulfill({
+      json: {
+        suggestions: [{ text: "Backend developer who builds Kafka services.", warnings: ["\"Kafka\" is not in your text."] }],
+        allowance: { enabled: true, used: 1, limit: 3 },
+      },
+    })
+  );
+  await uiLogin(page, email);
+  await page.goto(resumeUrl);
+  const summary = page.getByLabel("Summary");
+  const before = await summary.inputValue();
+  await page.getByRole("button", { name: "Improve with AI" }).click();
+  await page.getByLabel(/Send this text/).check();
+  await page.getByRole("button", { name: "Suggest wording" }).click();
+  await expect(page.getByText("is not in your text")).toBeVisible();
+  await expect(summary).toHaveValue(before);
+  await page.getByRole("button", { name: "Use this" }).click();
+  await expect(summary).toHaveValue("Backend developer who builds Kafka services.");
+  await expect(page.getByText(/^Saved/)).toBeVisible({ timeout: 15000 });
+
+  await page.getByRole("button", { name: "Older copies" }).click();
+  await page.getByRole("button", { name: /Restore the copy/ }).first().click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(summary).toHaveValue(before);
+  await page.reload();
+  await expect(summary).toHaveValue(before);
+});
+
+test("application tracker: add a job, move it, delete it", async ({ page }) => {
+  await uiLogin(page, email);
+  await page.getByRole("link", { name: "Applications" }).click();
+  await page.getByRole("button", { name: "Add a job" }).click();
+  await page.getByLabel("Job title").fill("Java Developer");
+  await page.getByLabel("Company").fill("Finly Labs");
+  await page.getByLabel("Link to the advert").fill("javascript:alert(1)");
+  await page.getByLabel("Follow up on").fill("2026-01-02");
+  await page.getByLabel("Resume used").selectOption({ label: "E2E Backend" });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("http");
+  await page.getByLabel("Link to the advert").fill("finly.example/jobs/1");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("1 follow-up is due.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Open the job advert/ })).toHaveAttribute("href", "https://finly.example/jobs/1");
+
+  const moved = page.waitForResponse((r) => r.url().includes("/api/applications/") && r.request().method() === "PUT");
+  await page.getByLabel("Status of Java Developer at Finly Labs").selectOption("interview");
+  expect((await moved).ok()).toBe(true);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Interview" }).getByText("Finly Labs")).toBeVisible();
+
+  await page.getByRole("button", { name: /^Delete Java Developer/ }).click();
+  await page.getByRole("button", { name: "Delete job" }).click();
+  await expect(page.getByRole("heading", { name: "No jobs yet" })).toBeVisible();
+});
+
+test("cover letter: saves by itself, also when leaving straight away, and becomes a PDF with text", async ({ page }) => {
+  await uiLogin(page, email);
+  await page.getByRole("link", { name: "Cover letters" }).click();
+  await page.getByRole("button", { name: "Blank letter" }).click();
+  await page.getByLabel("Name").fill("For Finly");
+  await page.getByLabel("Letter", { exact: true }).fill("Dear Hiring Team,\n\nI build Spring Boot APIs.");
+  await page.getByRole("link", { name: "Applications" }).click();
+  await page.getByRole("link", { name: "Cover letters" }).click();
+  await expect(page.getByLabel("Letter", { exact: true })).toHaveValue("Dear Hiring Team,\n\nI build Spring Boot APIs.");
+
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "PDF" }).click()]);
+  expect(download.suggestedFilename()).toBe("For Finly.pdf");
+  const hex = [..."Hiring Team"].map((c) => c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")).join("");
+  expect(readFileSync(await download.path()).toString("latin1")).toContain(hex);
+});
+
 test("download a PDF with clickable links", async ({ page }) => {
   await uiLogin(page, email);
   await page.goto(resumeUrl);

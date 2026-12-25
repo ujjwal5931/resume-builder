@@ -24,8 +24,11 @@ What protects this app, how it is tested, and what is still up to you before goi
 - Uploads are checked by their real file bytes (PNG, JPEG, WEBP only, 5 MB max), not by the file name.
 - Public share links use a random 12-character id, return no internal ids or user data, are marked `noindex` and `no-store`, and stop working the moment sharing is turned off.
 - Payments: Razorpay's signature is checked with HMAC-SHA256 and a constant-time compare. A bad signature returns 400 and never marks the order paid. An order can't be replayed with a different payment id, and users can't verify another user's order. `RAZORPAY_KEY_SECRET` exists only in `backend.env`.
-- AI job match: nothing is sent until the user ticks a box saying what goes to Groq. The name, contact details, photo, links and company and college names are left out, and emails, phone numbers, links and the name are also removed from the free text. This is pattern matching, so unusual personal details typed into a description can still be sent.
+- AI tools: nothing is sent until the user ticks a box saying what goes to Groq. The name, contact details, photo, links and company and college names are left out, and emails, phone numbers, links and the name are also removed from the free text. This is pattern matching, so unusual personal details typed into a description can still be sent.
 - The job description is untrusted: the AI gets no tools, cannot change a resume and cannot set the score. Quotes that are not in the resume are thrown away, and its text is shown as plain text. Prompts and answers are never logged. Results are kept for 30 days and go when the resume or account is deleted; the job description itself is not stored.
+- Besides the job match, the AI gets: for wording, the one text being improved and the role wanted; for cover letters and interview questions, the same resume text as the job match plus the job; for feedback, the job title, the question and the answer, with the name on the resume and on the account taken out. The name under a cover letter is added by the server, so the AI never sees it.
+- Everything the AI writes is a suggestion. It is compared with the user's own text, and new numbers, names and tools are listed as things to check. This finds most invented facts, not all.
+- Cover letters, applications, older copies of a resume, practice questions, answers and feedback are stored until the user deletes them. Older copies go with their resume, and deleting the account removes all of it. All of them are private: someone else's id gives 404.
 - AI requests have daily limits per user and for the whole site, counted atomically in MongoDB.
 - Errors never include stack traces or internal messages.
 - Response headers: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, HSTS (sent over HTTPS).
@@ -34,11 +37,11 @@ What protects this app, how it is tested, and what is still up to you before goi
 
 | Suite | Command | Count |
 |---|---|---|
-| Backend (JUnit + Spring Security Test, embedded MongoDB) | `cd resumebuilderapi && ./mvnw test` | 101 |
-| Frontend (Vitest + Testing Library) | `cd resumebuilder-client && npm test` | 68 |
-| End-to-end (Playwright, real browser against the running app) | start the app, then `cd e2e && npm install && npx playwright install chromium && npm test` | 14 |
+| Backend (JUnit + Spring Security Test, embedded MongoDB) | `cd resumebuilderapi && ./mvnw test` | 116 |
+| Frontend (Vitest + Testing Library) | `cd resumebuilder-client && npm test` | 81 |
+| End-to-end (Playwright, real browser against the running app) | start the app, then `cd e2e && npm install && npx playwright install chromium && npm test` | 17 |
 
-The E2E suite signs up, verifies email, builds a resume, checks a dangerous link is refused, downloads the PDF and checks its links, shares and un-shares a public link, tries to open another user's resume, checks the refresh cookie flags, forges a payment signature, triggers the lockout and checks forgot-password doesn't reveal accounts. It deletes every `e2e-…@example.com` user it creates.
+The E2E suite signs up, verifies email, builds a resume, checks a dangerous link is refused, downloads the PDF and checks its links, restores an older copy, tracks an application, writes a cover letter, shares and un-shares a public link, tries to open another user's resume, checks the refresh cookie flags, forges a payment signature, triggers the lockout and checks forgot-password doesn't reveal accounts. It deletes every `e2e-…@example.com` user it creates.
 
 ## Dependency scan (13 Dec 2026)
 

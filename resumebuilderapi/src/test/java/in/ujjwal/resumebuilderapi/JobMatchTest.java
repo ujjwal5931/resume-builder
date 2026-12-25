@@ -140,7 +140,7 @@ class JobMatchTest extends IntegrationTestBase {
         match(user, resumeId, JOB + 1).andExpect(status().isOk());
         match(user, resumeId, JOB + 2).andExpect(status().isOk());
         match(user, resumeId, JOB + 3).andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.message", containsString("2 AI checks")));
+                .andExpect(jsonPath("$.message", containsString("2 AI requests")));
         verifyAiCalls(2);
 
         User u = userRepository.findById(user.userId()).orElseThrow();
