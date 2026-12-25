@@ -1,6 +1,6 @@
 package in.ujjwal.resumebuilderapi.util;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import in.ujjwal.resumebuilderapi.dto.JobMatchResult;
 import in.ujjwal.resumebuilderapi.dto.JobMatchResult.Advice;
 import in.ujjwal.resumebuilderapi.dto.JobMatchResult.Item;
@@ -52,7 +52,7 @@ public final class JobMatchScorer {
             points += part.score() * part.weight();
             weights += part.weight();
         }
-        String title = ai.path("jobTitle").isTextual() ? cut(ai.path("jobTitle").asText(), 120) : "";
+        String title = ai.path("jobTitle").isString() ? cut(ai.path("jobTitle").asString(""), 120) : "";
         return new JobMatchResult(title, (int) Math.round(points / weights), parts, items,
                 advice(ai.path("advice")), resume.shortened());
     }
@@ -63,15 +63,15 @@ public final class JobMatchScorer {
         List<Item> items = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (JsonNode node : list) {
-            String name = cut(node.path("name").asText(), 100);
-            String kind = node.path("kind").asText();
+            String name = cut(node.path("name").asString(""), 100);
+            String kind = node.path("kind").asString("");
             if (name.isEmpty() || !KINDS.contains(kind) || items.size() == MAX_ITEMS
                     || !seen.add(normalize(name))) {
                 continue;
             }
             boolean required = node.path("required").asBoolean(true);
-            String status = node.path("status").asText();
-            String evidence = cut(node.path("evidence").asText(), 200);
+            String status = node.path("status").asString("");
+            String evidence = cut(node.path("evidence").asString(""), 200);
 
             boolean claimed = MATCH.equals(status) || PARTIAL.equals(status);
             if ("skill".equals(kind) && isListed(resume.skills(), name)) {
@@ -145,8 +145,8 @@ public final class JobMatchScorer {
     private static List<Advice> advice(JsonNode list) {
         List<Advice> advice = new ArrayList<>();
         for (JsonNode node : list) {
-            String section = node.path("section").asText();
-            String text = cut(node.path("text").asText(), 400);
+            String section = node.path("section").asString("");
+            String text = cut(node.path("text").asString(""), 400);
             boolean known = AppConstants.SECTIONS.contains(section);
             if (known && !text.isEmpty() && advice.size() < MAX_ADVICE) {
                 advice.add(new Advice(section, text));

@@ -1,8 +1,8 @@
 package in.ujjwal.resumebuilderapi.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import in.ujjwal.resumebuilderapi.exception.ServiceUnavailableException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -112,16 +112,16 @@ public class AiClient {
         if (response == null) {
             return new Reply(null, 0);
         }
-        long tokens = response.path("usage").path("total_tokens").asLong();
+        long tokens = response.path("usage").path("total_tokens").asLong(0);
         JsonNode choice = response.path("choices").path(0);
-        if (!"stop".equals(choice.path("finish_reason").asText())) {
-            log.warn("AI answer not complete: {}", choice.path("finish_reason").asText());
+        if (!"stop".equals(choice.path("finish_reason").asString(""))) {
+            log.warn("AI answer not complete: {}", choice.path("finish_reason").asString(""));
             return new Reply(null, tokens);
         }
         try {
-            JsonNode json = mapper.readTree(choice.path("message").path("content").asText());
+            JsonNode json = mapper.readTree(choice.path("message").path("content").asString(""));
             return new Reply(json != null && json.isObject() ? json : null, tokens);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.warn("AI answer was not valid JSON");
             return new Reply(null, tokens);
         }
@@ -142,9 +142,9 @@ public class AiClient {
 
     private String errorCode(RestClientResponseException e) {
         try {
-            String code = mapper.readTree(e.getResponseBodyAsString()).path("error").path("code").asText();
+            String code = mapper.readTree(e.getResponseBodyAsString()).path("error").path("code").asString("");
             return code.matches("[A-Za-z0-9_.-]{1,60}") ? code : "";
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             return "";
         }
     }

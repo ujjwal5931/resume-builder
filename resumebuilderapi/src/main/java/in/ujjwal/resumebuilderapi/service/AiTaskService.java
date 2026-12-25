@@ -1,7 +1,7 @@
 package in.ujjwal.resumebuilderapi.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import in.ujjwal.resumebuilderapi.document.User;
 import in.ujjwal.resumebuilderapi.exception.ServiceUnavailableException;
 import lombok.RequiredArgsConstructor;

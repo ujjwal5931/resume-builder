@@ -1,6 +1,6 @@
 package in.ujjwal.resumebuilderapi.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import in.ujjwal.resumebuilderapi.document.InterviewSession;
 import in.ujjwal.resumebuilderapi.document.Resume;
 import in.ujjwal.resumebuilderapi.document.User;
@@ -61,16 +61,16 @@ public class InterviewService {
         return aiTaskService.run(ask, input, user, answer -> {
             List<InterviewSession.Question> questions = new ArrayList<>();
             for (JsonNode q : answer.path("questions")) {
-                String text = ResumeSanitizer.text(q.path("question").asText(), 500);
+                String text = ResumeSanitizer.text(q.path("question").asString(""), 500);
                 if (!text.isEmpty() && questions.size() < MAX_QUESTIONS) {
-                    questions.add(new InterviewSession.Question(q.path("kind").asText(), text,
-                            ResumeSanitizer.text(q.path("tip").asText(), 500), "", null));
+                    questions.add(new InterviewSession.Question(q.path("kind").asString(""), text,
+                            ResumeSanitizer.text(q.path("tip").asString(""), 500), "", null));
                 }
             }
             if (questions.isEmpty()) {
                 throw new BadRequestException("We couldn't find a job in that text. Paste the full job description.");
             }
-            String title = ResumeSanitizer.text(answer.path("jobTitle").asText(""), ResumeSanitizer.SHORT);
+            String title = ResumeSanitizer.text(answer.path("jobTitle").asString(""), ResumeSanitizer.SHORT);
             return repository.save(InterviewSession.builder().userId(user.getId())
                     .jobTitle(title.isEmpty() || title.equals("null") ? "Interview practice" : title)
                     .nameOnResume(stored.getProfileInfo() == null ? null : stored.getProfileInfo().getFullName())
@@ -121,8 +121,8 @@ public class InterviewService {
     private static List<String> texts(JsonNode list) {
         List<String> out = new ArrayList<>();
         for (JsonNode n : list) {
-            if (!n.asText().isBlank() && out.size() < 4) {
-                out.add(ResumeSanitizer.text(n.asText(), 600));
+            if (!n.asString("").isBlank() && out.size() < 4) {
+                out.add(ResumeSanitizer.text(n.asString(""), 600));
             }
         }
         return out;

@@ -1,6 +1,6 @@
 package in.ujjwal.resumebuilderapi.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import in.ujjwal.resumebuilderapi.document.CoverLetter;
 import in.ujjwal.resumebuilderapi.document.Resume;
 import in.ujjwal.resumebuilderapi.document.User;
@@ -52,7 +52,7 @@ public class WritingService {
         return aiTaskService.run(improve, input, user, answer -> {
             List<Suggestion> list = new ArrayList<>();
             for (JsonNode s : answer.path("suggestions")) {
-                String better = s.path("text").asText().trim();
+                String better = s.path("text").asString("").trim();
                 if (!better.isEmpty() && better.length() <= ImproveRequest.MAX_CHARS && !better.equals(text)
                         && list.size() < 2) {
                     list.add(new Suggestion(better, NewClaims.warnings(better, text)));
@@ -77,15 +77,15 @@ public class WritingService {
         return aiTaskService.run(letter, input, user, answer -> {
             List<String> paragraphs = new ArrayList<>();
             for (JsonNode p : answer.path("paragraphs")) {
-                if (!p.asText().isBlank()) {
-                    paragraphs.add(p.asText().trim());
+                if (!p.asString("").isBlank()) {
+                    paragraphs.add(p.asString("").trim());
                 }
             }
             if (paragraphs.isEmpty()) {
                 throw new BadRequestException("We couldn't find a job in that text. Paste the full job description.");
             }
             String text = String.join("\n\n", paragraphs);
-            String jobTitle = answer.path("jobTitle").asText("").trim();
+            String jobTitle = answer.path("jobTitle").asString("").trim();
             String body = "Dear Hiring Team,\n\n" + text + "\n\nSincerely,\n" + fullName(stored);
             CoverLetter saved = coverLetterService.create(
                     jobTitle.isEmpty() || jobTitle.equals("null") ? "Cover letter" : jobTitle, body, user);

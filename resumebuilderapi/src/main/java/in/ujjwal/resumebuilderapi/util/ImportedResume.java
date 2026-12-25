@@ -1,6 +1,6 @@
 package in.ujjwal.resumebuilderapi.util;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import in.ujjwal.resumebuilderapi.document.Resume;
 
 import java.util.ArrayList;
@@ -107,7 +107,7 @@ public class ImportedResume {
             Resume.Project p = Resume.Project.builder().title(known(n.path("title"), true))
                     .description(lines(n.path("points"), "\n")).github("").liveDemo("").build();
             for (JsonNode mark : n.path("links")) {
-                String url = visibleLink(mark.asText());
+                String url = visibleLink(mark.asString(""));
                 if (url.toLowerCase().contains("github.com/")) p.setGithub(url);
                 else if (!url.isEmpty()) p.setLiveDemo(url);
             }
@@ -173,7 +173,7 @@ public class ImportedResume {
 
     /** The text if the file has the same letters and digits in the same order, otherwise "". */
     private String known(JsonNode node, boolean count) {
-        String value = LINK_MARK.matcher(node.asText("")).replaceAll("").replaceAll("\\[(?:email|phone|name|link)]", "").trim();
+        String value = LINK_MARK.matcher(node.asString("")).replaceAll("").replaceAll("\\[(?:email|phone|name|link)]", "").trim();
         String key = letters(value);
         if (key.isEmpty()) {
             // "C++" and "C#" are still letters; what is left here is only punctuation
@@ -197,7 +197,7 @@ public class ImportedResume {
 
     /** "2024-05" or "2024". The year must be in the file, also when it is written there as '24. */
     private String date(JsonNode node) {
-        String v = node.asText("").trim();
+        String v = node.asString("").trim();
         if (!v.matches("(19|20)\\d{2}(-(0[1-9]|1[0-2]))?") || !source.contains(v.substring(2, 4))) return "";
         return v;
     }

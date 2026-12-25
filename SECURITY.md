@@ -39,7 +39,7 @@ What protects this app, how it is tested, and what is still up to you before goi
 
 | Suite | Command | Count |
 |---|---|---|
-| Backend (JUnit + Spring Security Test, embedded MongoDB) | `cd resumebuilderapi && ./mvnw test` | 125 |
+| Backend (JUnit + Spring Security Test, embedded MongoDB) | `cd resumebuilderapi && ./mvnw test` | 128 |
 | Frontend (Vitest + Testing Library) | `cd resumebuilder-client && npm test` | 89 |
 | End-to-end (Playwright, real browser against the running app) | start the app, then `cd e2e && npm install && npx playwright install chromium && npm test` | 18 |
 
@@ -48,8 +48,8 @@ The E2E suite signs up, verifies email, builds a resume, checks a dangerous link
 ## Dependency scan (13 Dec 2026)
 
 - `npm audit`: 0 vulnerabilities in the client and the E2E project.
-- OSV scan of all 80 backend runtime jars (`api.osv.dev`): started at **81 known issues**. Fixed by moving Spring Boot 3.5.6 → 3.5.16, Razorpay SDK 1.4.8 → 1.4.10, and pinning patched Tomcat, Jackson, Log4j API, Commons Lang, HttpComponents, okhttp and org.json in `pom.xml`. **3 remain**, all in Spring Framework 6.2 and fixed only in 7.0:
-  - GHSA-pc63-qcmh-9cmg (XsltView), GHSA-j9f9-w8pj-32f8 (Server-Sent Event fragments), GHSA-549f-4rpc-3rw9 (JSP `EscapedErrors`). This app uses no XSLT views, no SSE and no JSP, so none of the vulnerable code runs. They go away when the project moves to Spring Boot 4.
+- OSV scan of all 80 backend runtime jars (`api.osv.dev`): started at **81 known issues**. Fixed by moving Spring Boot 3.5.6 → 3.5.16, Razorpay SDK 1.4.8 → 1.4.10, and pinning patched Tomcat, Jackson, Log4j API, Commons Lang, HttpComponents, okhttp and org.json in `pom.xml`. 3 were left, all in Spring Framework 6.2 (GHSA-pc63-qcmh-9cmg, GHSA-j9f9-w8pj-32f8, GHSA-549f-4rpc-3rw9).
+- 25 Dec 2026: moved to Spring Boot 4.2.1 (Spring Framework 7.1), which has the fix for those 3. It also ships newer versions of Tomcat, Jackson, Log4j API, Commons Lang, Commons Codec and HttpComponents than the pinned ones, so those pins were removed. The OSV scan has not been run again since.
 
 Re-run the scan any time with `npm audit` and an OSV query of `./mvnw dependency:list`.
 

@@ -1,7 +1,7 @@
 package in.ujjwal.resumebuilderapi;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import in.ujjwal.resumebuilderapi.document.Resume;
 import in.ujjwal.resumebuilderapi.document.User;
 import org.junit.jupiter.api.Test;
@@ -21,7 +21,7 @@ class ResumeAccessTest extends IntegrationTestBase {
         MvcResult r = mvc.perform(post("/api/resumes").header("Authorization", l.bearer())
                         .contentType(MediaType.APPLICATION_JSON).content(toJson(Map.of("title", title))))
                 .andExpect(status().isCreated()).andReturn();
-        return body(r).get("id").asText();
+        return body(r).get("id").asString();
     }
 
     private ObjectNode loadResume(Login l, String id) throws Exception {
@@ -87,7 +87,7 @@ class ResumeAccessTest extends IntegrationTestBase {
         ((ObjectNode) data.get("contactInfo")).put("github", "github.com/me");
         MvcResult ok = mvc.perform(put("/api/resumes/" + id).header("Authorization", l.bearer())
                 .contentType(MediaType.APPLICATION_JSON).content(data.toString())).andExpect(status().isOk()).andReturn();
-        assertThat(body(ok).get("contactInfo").get("github").asText()).isEqualTo("https://github.com/me");
+        assertThat(body(ok).get("contactInfo").get("github").asString()).isEqualTo("https://github.com/me");
     }
 
     @Test
@@ -116,7 +116,7 @@ class ResumeAccessTest extends IntegrationTestBase {
         MvcResult on = mvc.perform(put("/api/resumes/" + id + "/share").header("Authorization", l.bearer())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":true}"))
                 .andExpect(status().isOk()).andReturn();
-        String shareId = body(on).get("shareId").asText();
+        String shareId = body(on).get("shareId").asString();
         assertThat(shareId).isNotEqualTo(id).hasSizeGreaterThanOrEqualTo(12);
 
         // anyone (no token) can view it
@@ -125,7 +125,7 @@ class ResumeAccessTest extends IntegrationTestBase {
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andReturn();
         JsonNode b = body(pub);
-        assertThat(b.get("title").asText()).isEqualTo("Shared CV");
+        assertThat(b.get("title").asString()).isEqualTo("Shared CV");
         assertThat(b.has("userId")).isFalse();
         assertThat(b.has("id")).isFalse();
         assertThat(pub.getResponse().getContentAsString()).doesNotContain(l.userId()).doesNotContain(id);
@@ -153,7 +153,7 @@ class ResumeAccessTest extends IntegrationTestBase {
         MvcResult copy = mvc.perform(post("/api/resumes/" + id + "/duplicate").header("Authorization", l.bearer()))
                 .andExpect(status().isCreated()).andReturn();
         JsonNode c = body(copy);
-        assertThat(c.get("title").asText()).isEqualTo("Copy of Original");
+        assertThat(c.get("title").asString()).isEqualTo("Copy of Original");
         assertThat(c.get("shared").asBoolean()).isFalse();
         assertThat(c.get("shareId").isNull()).isTrue();
     }
@@ -183,8 +183,8 @@ class ResumeAccessTest extends IntegrationTestBase {
         MvcResult ok = mvc.perform(put("/api/resumes/" + id).header("Authorization", l.bearer())
                 .contentType(MediaType.APPLICATION_JSON).content(data.toString())).andExpect(status().isOk()).andReturn();
         JsonNode order = body(ok).get("sectionOrder");
-        assertThat(order.get(0).asText()).isEqualTo("projects");
-        assertThat(order.get(1).asText()).isEqualTo("summary");
+        assertThat(order.get(0).asString()).isEqualTo("projects");
+        assertThat(order.get(1).asString()).isEqualTo("summary");
         assertThat(order.size()).isEqualTo(8);
         assertThat(order.toString()).doesNotContain("hack");
     }
@@ -198,7 +198,7 @@ class ResumeAccessTest extends IntegrationTestBase {
             Login alice = newUser("tz@test.com");
             String id = createResume(alice, "CV");
             ObjectNode data = loadResume(alice, id);
-            String updatedAt = data.get("updatedAt").asText();
+            String updatedAt = data.get("updatedAt").asString();
             assertThat(updatedAt).endsWith("Z");
             long ageSeconds = java.time.Duration.between(java.time.Instant.parse(updatedAt), java.time.Instant.now()).getSeconds();
             assertThat(ageSeconds).isBetween(-5L, 60L);

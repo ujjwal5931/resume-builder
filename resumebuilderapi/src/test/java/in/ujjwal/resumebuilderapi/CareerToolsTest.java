@@ -1,6 +1,6 @@
 package in.ujjwal.resumebuilderapi;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import in.ujjwal.resumebuilderapi.document.CoverLetter;
 import in.ujjwal.resumebuilderapi.document.InterviewSession;
 import in.ujjwal.resumebuilderapi.document.JobApplication;
@@ -103,7 +103,7 @@ class CareerToolsTest extends IntegrationTestBase {
         saveSummary("Second");
         saveSummary("Third");
         String id = body(read(versions(), user).andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].content").doesNotExist()).andReturn()).get(0).get("id").asText();
+                .andExpect(jsonPath("$[0].content").doesNotExist()).andReturn()).get(0).get("id").asString();
 
         send(post(versions() + "/" + id + "/restore"), user, Map.of()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.profileInfo.summary").value("First"))
@@ -111,7 +111,7 @@ class CareerToolsTest extends IntegrationTestBase {
 
         // restoring can be undone: "Third" was copied first
         id = body(read(versions(), user).andExpect(jsonPath("$.length()").value(2)).andReturn())
-                .get(0).get("id").asText();
+                .get(0).get("id").asString();
         send(post(versions() + "/" + id + "/restore"), user, Map.of())
                 .andExpect(jsonPath("$.profileInfo.summary").value("Third"));
     }
@@ -134,7 +134,7 @@ class CareerToolsTest extends IntegrationTestBase {
         send(post(versions()), user, Map.of());
         mongoTemplate.updateFirst(Query.query(Criteria.where("_id").is(resumeId)),
                 new Update().set("template.theme", "02").set("shared", true), Resume.class);
-        String id = body(read(versions(), user).andReturn()).get(0).get("id").asText();
+        String id = body(read(versions(), user).andReturn()).get(0).get("id").asString();
         send(post(versions() + "/" + id + "/restore"), user, Map.of()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.template.theme").value("02"))
                 .andExpect(jsonPath("$.shared").value(true))
@@ -145,7 +145,7 @@ class CareerToolsTest extends IntegrationTestBase {
     @Test
     void copiesArePrivateAndGoWithTheResume() throws Exception {
         send(post(versions()), user, Map.of());
-        String id = body(read(versions(), user).andReturn()).get(0).get("id").asText();
+        String id = body(read(versions(), user).andReturn()).get(0).get("id").asString();
         read(versions(), other).andExpect(status().isNotFound());
         send(post(versions()), other, Map.of()).andExpect(status().isNotFound());
         send(post(versions() + "/" + id + "/restore"), other, Map.of()).andExpect(status().isNotFound());
@@ -227,7 +227,7 @@ class CareerToolsTest extends IntegrationTestBase {
     void lettersCanBeEditedOnlyByTheirOwner() throws Exception {
         String id = body(send(post("/api/cover-letters"), user, Map.of("title", "", "body", "Hello"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.title").value("Cover letter")).andReturn())
-                .get("id").asText();
+                .get("id").asString();
         Map<String, String> change = Map.of("title", "For Finly", "body", "Dear team");
         send(put("/api/cover-letters/" + id), other, change).andExpect(status().isNotFound());
         send(delete("/api/cover-letters/" + id), other, Map.of()).andExpect(status().isNotFound());
@@ -249,7 +249,7 @@ class CareerToolsTest extends IntegrationTestBase {
                 Map.of("resumeId", resumeId, "jobDescription", JOB, "consent", true)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.session.nameOnResume").doesNotExist())
                 .andExpect(jsonPath("$.session.questions.length()").value(2)).andReturn())
-                .get("session").get("id").asText();
+                .get("session").get("id").asString();
 
         aiSays(Map.of("good", List.of("Clear"), "improve", List.of("Add an example")));
         Map<String, Object> answer = Map.of("answer", "I am Test User, call me Asha, or Ms Rao, and a bean is an object made by Spring", "consent", true);
@@ -291,7 +291,7 @@ class CareerToolsTest extends IntegrationTestBase {
     void applicationsKeepTheirStatusHistory() throws Exception {
         String id = body(send(post("/api/applications"), user, application("applied")).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.url").value("https://finly.example/jobs/1"))
-                .andExpect(jsonPath("$.userId").doesNotExist()).andReturn()).get("id").asText();
+                .andExpect(jsonPath("$.userId").doesNotExist()).andReturn()).get("id").asString();
         send(put("/api/applications/" + id), user, application("applied"))
                 .andExpect(jsonPath("$.history.length()").value(1));
         send(put("/api/applications/" + id), user, application("interview"))

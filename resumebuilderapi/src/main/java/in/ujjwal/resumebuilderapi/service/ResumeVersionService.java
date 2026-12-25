@@ -1,8 +1,8 @@
 package in.ujjwal.resumebuilderapi.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import in.ujjwal.resumebuilderapi.document.Resume;
 import in.ujjwal.resumebuilderapi.document.ResumeVersion;
 import in.ujjwal.resumebuilderapi.exception.NotFoundException;
@@ -76,7 +76,7 @@ public class ResumeVersionService {
     private String hash(Map<String, Object> content) {
         try {
             return TokenUtil.sha256(mapper.writeValueAsString(content));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Could not read the resume", e);
         }
     }
